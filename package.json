@@ -1,6 +1,6 @@
 {
   "name": "dk-dsh-canvas",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
   "description": "Interactive Canvas side-panel for DeepSeek Harness: live HTML/React/Whiteboard sandbox preview, local JSON two-way state sync, version timeline, runtime error capture, and visual DOM picker.",
