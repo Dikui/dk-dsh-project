@@ -1,0 +1,48 @@
+{
+  "name": "dk-dsh-canvas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive Canvas side-panel for DeepSeek Harness: live HTML/React/Whiteboard sandbox preview, local JSON two-way state sync, version timeline, runtime error capture, and visual DOM picker.",
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.2.2-rc.1 <0.4.0"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "*.js",
+    "src/*.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "skills/*.md",
+    "README.md",
+    "CONTRACT.md"
+  ],
+  "scripts": {
+    "check": "node --check index.js && node --check host.js && node --check client.js && node --check src/store.js && node --check src/check-canvas.js && node --check src/sandbox-runtime.js && node --test test/*.test.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}
