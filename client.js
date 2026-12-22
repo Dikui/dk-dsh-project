@@ -16,7 +16,7 @@
   var NS = 'dk-dsh-canvas'
   var TAB_ID = 'dk-dsh-canvas/tab'
   var TAB_KIND = 'canvas'
-  var BRIDGE_URL = '/dk-dsh-canvas/api/dispatch'
+  var BRIDGE_URL = '/api/dk-dsh-canvas/dispatch'
 
   var MESSAGES = {
     zh: {

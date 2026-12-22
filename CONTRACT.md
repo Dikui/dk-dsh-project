@@ -12,7 +12,7 @@
      - `canvas_write_state`：在不修改 UI 源码的前提下直接更新 `state.json` 指定键并推送前端热重载。
      - `canvas_list`：列出所有本地画布文档、当前会话活跃画布、版本号与状态键。
    - 注册运行时技能 `canvas-builder` (`skills/canvas-builder.md`)：为模型提供 Quiet 暗色系战略白板规范、单文件自包含约束与双向状态感知工作流。
-   - 注册同源 JSON RPC 桥接端点 `POST /dk-dsh-canvas/api/dispatch`：优先接入 `ctx.connection.fetch.register`，兼容回退 `ctx.webServer.register`（支持 DSH `0.2.2-rc.1` 至 `0.3.x` Web 与 Desktop 应用内环境）。
+   - 注册同源 JSON RPC 桥接端点 `POST /api/dk-dsh-canvas/dispatch`：优先接入 `ctx.connection.fetch.register`，兼容回退 `ctx.webServer.register`（支持 DSH `0.2.2-rc.1` 至 `0.3.x` Web 与 Desktop 应用内环境）。
 
 2. **沙箱运行时与双向持久化代理 (`src/sandbox-runtime.js`)**
    - 向每个渲染的 `srcdoc` iframe 顶部零侵入注入 `<script data-dsh-canvas-bridge="1">`：

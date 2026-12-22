@@ -6,7 +6,7 @@
  *    inspect, hot-patch, and read/write live user whiteboard states directly.
  * 2. Registers bundled runtime Skill `canvas-builder` with Quiet dark-mode whiteboard
  *    and self-contained Web App quality rules + static checker integration.
- * 3. Exposes same-origin authenticated JSON bridge `/dk-dsh-canvas/api/dispatch`
+ * 3. Exposes same-origin authenticated JSON bridge `/api/dk-dsh-canvas/dispatch`
  *    (supporting both `ctx.connection.fetch` and `ctx.webServer` for Web + Desktop).
  */
 
@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs'
 import { isAbsolute, parse, resolve } from 'node:path'
 import { createCanvasStore } from './src/store.js'
 
-export const ROUTE_PATH = '/dk-dsh-canvas/api/dispatch'
+export const ROUTE_PATH = '/api/dk-dsh-canvas/dispatch'
 const REQUEST_HEADER = 'x-dk-dsh-canvas'
 const DESKTOP_HEADER = 'x-dk-dsh-canvas-desktop'
 const MAX_BODY_BYTES = 6 * 1024 * 1024
