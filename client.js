@@ -37,9 +37,21 @@
       'toolbar.viewport.fluid': '自适应',
       'toolbar.viewport.desktop': '桌面宽屏',
       'toolbar.viewport.mobile': '移动端',
-      'status.synced': '本地双向同步已就绪',
-      'status.saving': '正在落盘…',
-      'status.saved': '已自动落盘 state.json',
+      'status.synced': '同步就绪',
+      'status.saving': '保存中…',
+      'status.saved': '已保存',
+      'toolbar.document': '画布文档',
+      'toolbar.version': '历史版本',
+      'toolbar.files': '文件操作',
+      'toolbar.minus': '缩小',
+      'toolbar.plus': '放大',
+      'toolbar.reset': '重置缩放',
+      'toolbar.full': '全屏',
+      'toolbar.exit': '退出全屏',
+      'toolbar.denied': '当前环境不支持全屏',
+      'toolbar.auto': '主题：跟随系统',
+      'toolbar.light': '主题：浅色',
+      'toolbar.dark': '主题：深色',
       'error.banner': '捕获到画布运行时错误：',
       'error.autofix': '一键发给 Agent 修复',
       'error.dismiss': '忽略',
@@ -77,9 +89,21 @@
       'toolbar.viewport.fluid': 'Fluid',
       'toolbar.viewport.desktop': 'Desktop',
       'toolbar.viewport.mobile': 'Mobile',
-      'status.synced': 'Local 2-way sync active',
-      'status.saving': 'Saving to disk…',
-      'status.saved': 'Synced to local state.json',
+      'status.synced': 'Sync ready',
+      'status.saving': 'Saving…',
+      'status.saved': 'Saved',
+      'toolbar.document': 'Canvas document',
+      'toolbar.version': 'Version history',
+      'toolbar.files': 'File actions',
+      'toolbar.minus': 'Zoom out',
+      'toolbar.plus': 'Zoom in',
+      'toolbar.reset': 'Reset zoom',
+      'toolbar.full': 'Fullscreen',
+      'toolbar.exit': 'Exit fullscreen',
+      'toolbar.denied': 'Fullscreen unavailable',
+      'toolbar.auto': 'Theme: automatic',
+      'toolbar.light': 'Theme: light',
+      'toolbar.dark': 'Theme: dark',
       'error.banner': 'Runtime error captured:',
       'error.autofix': 'Send to Agent to Fix',
       'error.dismiss': 'Dismiss',
@@ -228,35 +252,54 @@
 
   var STYLE_ID = 'dk-dsh-canvas-styles'
   var STYLES = [
-    '.dkc-root{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;min-width:0;background:var(--dsw-alias-bg-base,#141416);color:var(--dsw-alias-label-primary,#ececf1);font-family:inherit;font-size:13px}',
+    '.dkc-root{--panel:var(--dsw-alias-bg-layer-1,#20242d);--base:var(--dsw-alias-bg-base,#15181f);--ink:var(--dsw-alias-label-primary,#eff2fc);--muted:var(--dsw-alias-label-secondary,#98a2b4);--edge:var(--dsw-alias-border-l2,#80808040);--accent:#5486fa;position:relative;isolation:isolate;container-type:size;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;min-width:0;background:radial-gradient(var(--edge) .8px,transparent 1px) center/18px 18px,var(--base);color:var(--ink);font:13px system-ui,sans-serif}',
+    '.dkc-root[data-theme=light]{color-scheme:light;--panel:#fff;--base:#f5f7fa;--ink:#1b2333;--muted:#647186;--edge:#dce2eb;--accent:#3466ef}',
+    '.dkc-root[data-theme=dark]{color-scheme:dark;--panel:#20242d;--base:#15181f;--ink:#eff2fc;--muted:#a4aec1;--edge:#353b48;--accent:#89acff}',
     '.dkc-root *,.dkc-root *::before,.dkc-root *::after{box-sizing:border-box}',
-    '.dkc-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.22));background:var(--dsw-alias-bg-layer-1,#18181b);flex:none}',
-    '.dkc-bar-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}',
-    '.dkc-select{height:28px;max-width:210px;padding:0 8px;border-radius:7px;border:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.25));background:var(--dsw-alias-bg-base,#121215);color:var(--dsw-alias-label-primary,#ececf1);font:inherit;font-size:12px;font-weight:550;cursor:pointer}',
-    '.dkc-ver-select{max-width:110px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}',
-    '.dkc-seg{display:inline-flex;align-items:center;padding:2px;border-radius:8px;background:var(--dsw-alias-bg-layer-2,rgba(127,127,127,.14));border:1px solid var(--dsw-alias-border-l1,transparent)}',
-    '.dkc-seg-btn{height:24px;padding:0 9px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#9a9aa6);font:inherit;font-size:12px;font-weight:540;cursor:pointer;white-space:nowrap}',
-    '.dkc-seg-btn:hover{color:var(--dsw-alias-label-primary,#ececf1)}',
-    '.dkc-seg-on{background:var(--dsw-alias-bg-layer-1,#242429);color:var(--dsw-alias-label-primary,#fff);box-shadow:0 1px 2px rgba(0,0,0,.22)}',
+    '.dkc-toolbar,.dkc-bar-group,.dkc-dock{display:flex;align-items:center;gap:5px;min-width:0}',
+    '.dkc-toolbar{justify-content:space-between;padding:10px;position:relative;z-index:4;flex:none}',
+    '.dkc-bar-group{flex-wrap:wrap}',
+    '.dkc-dock{border:1px solid var(--edge);border-radius:12px;padding:4px;background:var(--panel);box-shadow:0 3px 12px #10182d0d,0 1px 3px #10182d0a;gap:2px}',
+    '.dkc-actions{position:relative;flex:none;margin-left:auto}',
+    '.dkc-docs>svg{color:var(--accent);flex:none;margin:0 5px}',
+    '.dkc-select{min-width:0;max-width:220px;height:30px;padding:0 5px;border:0;border-radius:7px;background:var(--panel);color:var(--ink);font:inherit;font-weight:600;text-overflow:ellipsis;cursor:pointer}',
+    '.dkc-ver-select{width:62px;flex:none;background:var(--base);color:var(--muted);font:12px monospace}',
+    '.dkc-tool{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:32px;min-width:32px;padding:0 7px;background:none;color:var(--ink);border:0;border-radius:7px;font:12px system-ui;cursor:pointer}',
+    '.dkc-tool:hover:not(:disabled),.dkc-select:hover{background:var(--base);color:var(--accent)}',
+    '.dkc-tool[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}',
+    '.dkc-tool:disabled{opacity:.4;cursor:default}',
+    '.dkc-tool:focus-visible,.dkc-select:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}',
+    '.dkc-menu{position:absolute;right:0;top:calc(100% + 6px);flex-direction:column;align-items:stretch;max-height:calc(100cqh - 62px);overflow:auto}',
+    '.dkc-menu .dkc-tool{justify-content:flex-start;white-space:nowrap;padding:0 12px}',
+    '.dkc-rail{position:absolute;left:9px;top:50%;transform:translateY(-50%);flex-direction:column;max-height:100%;overflow:auto;scrollbar-width:thin}',
+    '.dkc-rule{height:1px;width:22px;background:var(--edge);margin:3px auto;flex:none}',
+    '.dkc-zoom{position:absolute;right:10px;bottom:8px}',
+    '.dkc-zoom .dkc-tool{height:28px;font:12px system-ui;font-variant-numeric:tabular-nums}',
+    '.dkc-zoom .dkc-tool:nth-child(2){width:52px}',
+    '.dkc-stage{position:relative;flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden;padding:0 10px 10px 60px}',
+    '.dkc-stage[data-mode=preview]{padding-bottom:54px}',
+    '.dkc-stage[data-mode=empty]{padding:0;overflow:auto}',
+    '.dkc-frame-wrap{flex:1;min-height:0;display:flex;overflow:auto;border-radius:9px}',
+    '.dkc-viewport{flex:none;margin:auto;overflow:clip}',
+    '.dkc-iframe{border:0;display:block;transform-origin:top left;background:var(--panel)}',
+    '.dkc-iframe-mobile{border:1px solid var(--edge);border-radius:12px}',
+    '@container (max-width:560px){.dkc-status-text,.dkc-docs>svg,.dkc-action-label{display:none}.dkc-toolbar{padding:6px}.dkc-rail{left:5px}.dkc-stage{padding-inline:52px 5px}.dkc-ver-select{width:51px}.dkc-tool{min-width:29px;padding:0 5px}}',
+    '@container (max-width:420px) or (max-height:390px){.dkc-rail{position:static;transform:none;flex-direction:row;align-self:center;margin:0 0 5px;max-width:100%;flex:none}.dkc-rule{width:1px;height:18px;margin:0 2px}.dkc-stage{padding-inline:5px}.dkc-toolbar{flex-wrap:wrap}.dkc-docs{flex:1;min-width:132px}}',
     '.dkc-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.24));background:var(--dsw-alias-bg-layer-1,#1f1f24);color:var(--dsw-alias-label-primary,#ececf1);font:inherit;font-size:12px;font-weight:540;cursor:pointer;white-space:nowrap;transition:background .14s ease,border-color .14s ease}',
     '.dkc-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.18))}',
     '.dkc-btn:disabled{opacity:.48;cursor:default}',
     '.dkc-btn-primary{background:#0284c7;border-color:#38bdf8;color:#fff}',
     '.dkc-btn-primary:hover:not(:disabled){background:#0369a1}',
     '.dkc-btn-active{background:rgba(56,189,248,.16);border-color:#38bdf8;color:#7dd3fc}',
-    '.dkc-status-dot{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8b8f98);padding:0 4px;white-space:nowrap}',
+    '.dkc-status-dot{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);padding:0 4px;white-space:nowrap}',
     '.dkc-dot{width:7px;height:7px;border-radius:50%;background:#34d399;flex:none}',
     '.dkc-dot-saving{background:#fbbf24}',
-    '.dkc-err-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;background:rgba(239,68,68,.12);border-bottom:1px solid rgba(239,68,68,.35);color:#fca5a5;font-size:12px;flex:none}',
+    '.dkc-err-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;background:rgba(239,68,68,.12);border-bottom:1px solid rgba(239,68,68,.35);color:var(--ink);font-size:12px;flex:none}',
     '.dkc-err-msg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}',
-    '.dkc-audit-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;background:rgba(251,191,36,.11);border-bottom:1px solid rgba(251,191,36,.3);color:#fde68a;font-size:11.5px;flex:none}',
-    '.dkc-stage{position:relative;flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden;background:#101013}',
-    '.dkc-frame-wrap{flex:1 1 auto;min-height:0;width:100%;display:flex;justify-content:center;overflow:auto}',
-    '.dkc-iframe{border:0;width:100%;height:100%;min-height:0;background:#141416;display:block}',
-    '.dkc-iframe-mobile{width:390px;max-width:100%;border-left:1px solid #2c2c34;border-right:1px solid #2c2c34}',
+    '.dkc-audit-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;background:rgba(251,191,36,.11);border-bottom:1px solid rgba(251,191,36,.3);color:var(--ink);font-size:11.5px;flex:none}',
     '.dkc-editor-wrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}',
-    '.dkc-editor-head{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:#16161a;border-bottom:1px solid #27272e;font-size:11.5px;color:#9a9aa6}',
-    '.dkc-textarea{flex:1 1 auto;width:100%;min-height:0;margin:0;padding:14px 16px;border:none;outline:none;resize:none;background:#121215;color:#e4e4e7;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}',
+    '.dkc-editor-head{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--edge);font-size:11.5px;color:var(--muted);gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}',
+    '.dkc-textarea{flex:1 1 auto;width:100%;min-height:0;margin:0;padding:14px 16px;border:none;outline:none;resize:none;background:var(--panel);color:var(--ink);font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}',
     '.dkc-empty{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px;gap:12px}',
     '.dkc-empty-icon{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(56,189,248,.12);color:#38bdf8}',
     '.dkc-empty h3{margin:0;font-size:16px;font-weight:650}',
@@ -267,7 +310,7 @@
     '.dkc-field{display:flex;flex-direction:column;gap:5px}',
     '.dkc-field label{font-size:12px;color:var(--dsw-alias-label-secondary,#a1a1aa);font-weight:550}',
     '.dkc-input{height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2,#2e2e36);background:var(--dsw-alias-bg-base,#121215);color:var(--dsw-alias-label-primary,#ececf1);font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}',
-    '.dkc-toast{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:8px;background:#27272f;border:1px solid #454552;color:#f4f4f5;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:50;pointer-events:none}',
+    '.dkc-toast{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:8px;background:#27272f;border:1px solid #454552;color:#f4f4f5;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:50;pointer-events:none}',
     'html:has([data-dockkit-pointer]) .dkc-iframe{pointer-events:none}'
   ].join('\n')
 
@@ -290,6 +333,29 @@
         h('path', { d: 'M6.5 8.5h4' }),
         h('path', { d: 'M6.5 12h3' }),
         h('circle', { cx: 17.5, cy: 9, r: 1.3 }))
+    }
+
+    var toolPaths = {
+      preview: 'M2 12Q12 -3 22 12Q12 27 2 12Z M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+      code: 'M7 6l-6 6 6 6M17 6l6 6-6 6M14 4l-4 16',
+      state: 'M9 3Q5 3 6 8Q6 12 3 12Q6 12 6 16Q5 21 9 21M15 3Q19 3 18 8Q18 12 21 12Q19 12 18 16Q19 21 15 21',
+      inspect: 'M3 8V3h5m8 0h5v5M3 16v5h5M10 10l11 4-5 2-2 5z',
+      desktop: 'M3 4h18v13H3zM12 17v4m-5 0h10', mobile: 'M6 2h12v20H6zM11 19h2',
+      reload: 'M4 10a8 8 0 1 1 1 7M4 4v6h6', minus: 'M5 12h14', plus: 'M5 12h14M12 5v14',
+      full: 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6', exit: 'M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6',
+      files: 'M3 6h7l2 2h9v12H3z', download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+      dark: 'M21 14A9 9 0 0 1 10 3A9 9 0 1 0 21 14Z', auto: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18v18',
+      light: 'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0'
+    }
+
+    function tool(icon, label, onClick, options) {
+      var opts = options || {}
+      return h('button', {
+        type: 'button', className: 'dkc-tool', title: label, 'aria-label': label,
+        'aria-pressed': opts.active, 'aria-expanded': opts.expanded, disabled: opts.disabled, onClick: onClick
+      }, icon && h('svg', { width: 17, height: 17, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+        h('path', { d: toolPaths[icon] })), opts.text)
     }
 
     function CanvasSurface(props) {
@@ -316,7 +382,34 @@
       var [toast, setToast] = useState(null)
       var [iframeKey, setIframeKey] = useState(0)
 
+      var [theme, setTheme] = useState('auto')
+      var [zoom, setZoom] = useState(100)
+      var [fullscreen, setFullscreen] = useState(false)
+      var [filesOpen, setFilesOpen] = useState(false)
+      var rootRef = useRef(null)
+      var actionsRef = useRef(null)
       var iframeRef = useRef(null)
+
+      useEffect(function () {
+        function update() { setFullscreen(document.fullscreenElement === rootRef.current) }
+        document.addEventListener('fullscreenchange', update)
+        return function () { document.removeEventListener('fullscreenchange', update) }
+      }, [])
+
+      useEffect(function () {
+        if (!filesOpen) return
+        function close(e) {
+          if (e.type === 'keydown' ? e.key === 'Escape' : !actionsRef.current?.contains(e.target)) setFilesOpen(false)
+        }
+        document.addEventListener('pointerdown', close)
+        document.addEventListener('keydown', close)
+        window.addEventListener('blur', close)
+        return function () {
+          document.removeEventListener('pointerdown', close)
+          document.removeEventListener('keydown', close)
+          window.removeEventListener('blur', close)
+        }
+      }, [filesOpen])
       var lastRevRef = useRef(0)
       var saveTimerRef = useRef(null)
       var toastTimerRef = useRef(null)
@@ -551,85 +644,65 @@
         ? [].concat(docData.audit.errors || [], docData.audit.warnings || [])
         : []
 
-      return h('div', { className: 'dkc-root' },
-        h('header', { className: 'dkc-toolbar' },
-          h('div', { className: 'dkc-bar-group' },
-            docs.length > 0 ? h('select', {
-              className: 'dkc-select',
-              value: activeDocId || '',
-              onChange: function (e) { loadDoc(e.target.value, null) },
-              'aria-label': '选择画布文档'
-            }, docs.map(function (d) {
-              return h('option', { key: d.docId, value: d.docId }, d.title + ' (' + d.filename + ')')
-            })) : null,
+      async function toggleFullscreen() {
+        try {
+          if (document.fullscreenElement === rootRef.current) await document.exitFullscreen()
+          else await rootRef.current.requestFullscreen()
+        } catch { showToast(tr('toolbar.denied')) }
+      }
 
-            docData && Array.isArray(docData.versions) && docData.versions.length > 0 ? h('select', {
-              className: 'dkc-select dkc-ver-select',
-              value: String(selectedVersion || docData.version),
-              onChange: function (e) { handleVersionChange(e.target.value) },
-              'aria-label': '选择历史版本'
+      function viewButton(view) {
+        return tool(view, tr('toolbar.' + view), function () {
+          if (mode === view) return
+          setInspecting(false)
+          setMode(view)
+        }, { active: mode === view })
+      }
+
+      function fileAction(icon, key, run) {
+        var label = tr('toolbar.' + key)
+        return tool(icon, label, function () { setFilesOpen(false); run() }, { text: label })
+      }
+
+      var mobile = viewportMode === 'mobile'
+      var preview = docData && mode === 'preview'
+      var nextTheme = { auto: 'light', light: 'dark', dark: 'auto' }[theme]
+      return h('div', { className: 'dkc-root', ref: rootRef, 'data-theme': theme },
+        h('header', { className: 'dkc-toolbar' },
+          docs.length ? h('div', { className: 'dkc-dock dkc-docs' },
+            h(CanvasIcon, { size: 19 }),
+            h('select', {
+              className: 'dkc-select', value: activeDocId || '', title: docData?.filename,
+              onChange: function (e) { loadDoc(e.target.value, null) }, 'aria-label': tr('toolbar.document')
+            }, docs.map(function (d) {
+              return h('option', { key: d.docId, value: d.docId, title: d.filename }, d.title || d.filename)
+            })),
+            docData?.versions?.length ? h('select', {
+              className: 'dkc-select dkc-ver-select', value: String(selectedVersion || docData.version),
+              onChange: function (e) { handleVersionChange(e.target.value) }, 'aria-label': tr('toolbar.version')
             }, docData.versions.slice().reverse().map(function (v) {
               return h('option', { key: v.version, value: String(v.version) }, 'v' + v.version + ' · ' + (v.summary || ''))
             })) : null,
-
-            docData && selectedVersion && docData.latestVersion && selectedVersion !== docData.latestVersion
-              ? h('button', { type: 'button', className: 'dkc-btn dkc-btn-primary', onClick: handleRestoreVersion }, tr('version.restore'))
-              : null,
-
-            docData ? h('div', { className: 'dkc-seg', role: 'tablist' },
-              ['preview', 'code', 'state'].map(function (m) {
-                return h('button', {
-                  key: m,
-                  type: 'button',
-                  className: 'dkc-seg-btn' + (mode === m ? ' dkc-seg-on' : ''),
-                  onClick: function () { setMode(m) }
-                }, tr('toolbar.' + m))
-              })
-            ) : null
-          ),
-
-          h('div', { className: 'dkc-bar-group' },
-            docData ? h('span', { className: 'dkc-status-dot', title: docData.stateFilePath || '' },
+            docData?.latestVersion && selectedVersion && selectedVersion !== docData.latestVersion
+              ? tool('reload', tr('version.restore'), handleRestoreVersion) : null
+          ) : null,
+          h('div', { className: 'dkc-dock dkc-actions', ref: actionsRef },
+            docData && h('span', { className: 'dkc-status-dot', role: 'status', title: tr('status.' + syncState) + ' ' + (docData.stateFilePath || '') },
               h('span', { className: 'dkc-dot' + (syncState === 'saving' ? ' dkc-dot-saving' : '') }),
-              tr('status.' + syncState)
-            ) : null,
-
-            docData && mode === 'preview' ? h('button', {
-              type: 'button',
-              className: 'dkc-btn' + (inspecting ? ' dkc-btn-active' : ''),
-              onClick: toggleInspector,
-              title: '点选画布中的任意卡片或按钮，一键将定位信息带入左侧聊天框追问'
-            }, inspecting ? tr('toolbar.inspecting') : tr('toolbar.inspect')) : null,
-
-            docData && mode === 'preview' ? h('button', {
-              type: 'button',
-              className: 'dkc-btn',
-              onClick: function () { setViewportMode(viewportMode === 'fluid' ? 'mobile' : 'fluid') }
-            }, viewportMode === 'fluid' ? tr('toolbar.viewport.mobile') : tr('toolbar.viewport.fluid')) : null,
-
-            docData ? h('button', {
-              type: 'button',
-              className: 'dkc-btn',
-              onClick: function () { loadDoc(docData.docId, selectedVersion); setIframeKey(function (k) { return k + 1 }) }
-            }, tr('toolbar.reload')) : null,
-
-            h('button', {
-              type: 'button',
-              className: 'dkc-btn',
-              onClick: function () { setImportErr(null); setImportModal(true) }
-            }, tr('toolbar.importLocal')),
-
-            docData ? h('button', {
-              type: 'button',
-              className: 'dkc-btn',
-              onClick: function () { downloadBlob(docData.filename, docData.content, 'text/html;charset=utf-8') }
-            }, tr('toolbar.exportHtml')) : null,
-
-            docData ? h('button', {
-              type: 'button',
-              className: 'dkc-btn',
-              onClick: function () { downloadBlob(docData.docId + '-state.json', stateJsonText, 'application/json;charset=utf-8') }
-            }, tr('toolbar.exportState')) : null
+              h('span', { className: 'dkc-status-text' }, tr('status.' + syncState))),
+            fullscreen && !preview && tool('exit', tr('toolbar.exit'), toggleFullscreen),
+            tool(theme, tr('toolbar.' + theme) + ' → ' + tr('toolbar.' + nextTheme), function () { setTheme(nextTheme) }),
+            tool('files', tr('toolbar.files'), function () { setFilesOpen(!filesOpen) }, {
+              expanded: filesOpen, text: h('span', { className: 'dkc-action-label' }, tr('toolbar.files'))
+            }),
+            filesOpen && h('div', { className: 'dkc-dock dkc-menu' },
+              fileAction('files', 'importLocal', function () { setImportErr(null); setImportModal(true) }),
+              docData && fileAction('download', 'exportHtml', function () {
+                downloadBlob(docData.filename, docData.content, 'text/html;charset=utf-8')
+              }),
+              docData && fileAction('download', 'exportState', function () {
+                downloadBlob(docData.docId + '-state.json', stateJsonText, 'application/json;charset=utf-8')
+              }))
           )
         ),
 
@@ -645,7 +718,22 @@
           h('span', null, '静态检查发现 ' + auditIssues.length + ' 项提示：' + auditIssues[0].message)
         ) : null,
 
-        h('div', { className: 'dkc-stage' },
+        h('div', { className: 'dkc-stage', 'data-mode': docData ? mode : 'empty' },
+          docData && h('div', { className: 'dkc-dock dkc-rail' },
+            viewButton('preview'), viewButton('code'), viewButton('state'),
+            preview && h('span', { className: 'dkc-rule' }),
+            preview && tool('inspect', tr(inspecting ? 'toolbar.inspecting' : 'toolbar.inspect'), toggleInspector, { active: inspecting }),
+            preview && tool(mobile ? 'mobile' : 'desktop', tr(mobile ? 'toolbar.viewport.fluid' : 'toolbar.viewport.mobile'),
+              function () { setViewportMode(mobile ? 'fluid' : 'mobile') }, { active: mobile }),
+            preview && tool('reload', tr('toolbar.reload'), function () {
+              loadDoc(docData.docId, selectedVersion)
+              setIframeKey(function (k) { return k + 1 })
+            })),
+          preview && h('div', { className: 'dkc-dock dkc-zoom' },
+            tool('minus', tr('toolbar.minus'), function () { setZoom(zoom - 10) }, { disabled: zoom <= 50 }),
+            tool(null, tr('toolbar.reset'), function () { setZoom(100) }, { text: zoom + '%' }),
+            tool('plus', tr('toolbar.plus'), function () { setZoom(zoom + 10) }, { disabled: zoom >= 200 }),
+            tool(fullscreen ? 'exit' : 'full', tr(fullscreen ? 'toolbar.exit' : 'toolbar.full'), toggleFullscreen)),
           !docData ? h('div', { className: 'dkc-empty' },
             h('div', { className: 'dkc-empty-icon' }, h(CanvasIcon, { size: 26 })),
             h('h3', null, tr('empty.title')),
@@ -655,14 +743,17 @@
               h('button', { type: 'button', className: 'dkc-btn', onClick: createStarterDemo }, tr('empty.demoBoard'))
             )
           ) : mode === 'preview' ? h('div', { className: 'dkc-frame-wrap' },
-            h('iframe', {
+            h('div', { className: 'dkc-viewport', style: {
+              width: mobile ? (390 * zoom / 100) + 'px' : zoom + '%', height: zoom + '%'
+            } }, h('iframe', {
               key: docData.docId + ':' + docData.version + ':' + iframeKey,
               ref: iframeRef,
+              style: { width: (10000 / zoom) + '%', height: (10000 / zoom) + '%', transform: 'scale(' + zoom / 100 + ')' },
               className: 'dkc-iframe' + (viewportMode === 'mobile' ? ' dkc-iframe-mobile' : ''),
               title: docData.title || 'DSH Canvas',
               sandbox: 'allow-scripts allow-forms allow-downloads allow-modals allow-popups',
               srcDoc: docData.assembledHtml
-            })
+            }))
           ) : mode === 'code' ? h('div', { className: 'dkc-editor-wrap' },
             h('div', { className: 'dkc-editor-head' },
               h('span', null, docData.filename + ' · v' + docData.version + (docData.sourcePath ? ' (' + docData.sourcePath + ')' : '')),
