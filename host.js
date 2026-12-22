@@ -1,7 +1,7 @@
 /**
  * Host half of dk-dsh-canvas.
  *
- * 1. Registers five Agent Tools (`canvas_open`, `canvas_patch`, `canvas_read_state`,
+ * 1. Registers Agent Tools (`canvas_restore`, `canvas_open`, `canvas_patch`, `canvas_read_state`,
  *    `canvas_write_state`, `canvas_list`) so DeepSeek / any DSH model can build,
  *    inspect, hot-patch, and read/write live user whiteboard states directly.
  * 2. Registers bundled runtime Skill `canvas-builder` with Quiet dark-mode whiteboard
@@ -13,6 +13,7 @@
 import { readFileSync } from 'node:fs'
 import { isAbsolute, parse, resolve } from 'node:path'
 import { createCanvasStore } from './src/store.js'
+import { canvasThread } from './src/thread.js'
 
 export const ROUTE_PATH = '/api/dk-dsh-canvas/dispatch'
 const REQUEST_HEADER = 'x-dk-dsh-canvas'
@@ -68,9 +69,10 @@ export const Config = {
   },
 }
 
-export const inject = []
+export const inject = ['sessionProjections']
 
-export function apply(ctx, config = {}) {
+export async function apply(ctx, config = {}) {
+  await ctx.sessionProjections.register(canvasThread)
   const settings = isRecord(config) ? config : {}
   const store = createCanvasStore({ root: settings.root })
 
@@ -267,6 +269,18 @@ export function buildAgentTools(store) {
           actor: 'agent',
           sessionId,
         })
+      },
+    },
+    {
+      name: 'canvas_restore',
+      description: '仅在用户指定恢复时，将画布历史源码恢复为最新版；保留当前交互数据，不写回关联文件。',
+      parameters: {
+        type: 'object', required: ['docId', 'version', 'expectedVersion'], additionalProperties: false,
+        properties: { docId: { type: 'string' }, version: { type: 'integer', minimum: 1 }, expectedVersion: { type: 'integer', minimum: 1, description: '当前最新版本号' } },
+      },
+      output: jsonToolOutput,
+      async execute(args, exec) {
+        return store.restoreVersion({ ...args, sessionId: sessionOfExec(exec), syncToSourceFile: false })
       },
     },
     {

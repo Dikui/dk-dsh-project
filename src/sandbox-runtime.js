@@ -821,8 +821,43 @@ export function buildBridgeScript({ docId, initialStorage = {}, nonce = '' }) {
     };
   }
 
+  var shape = 'point', origin = null;
+  function startRegion(e) {
+    if (!inspecting || shape === 'point' || e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    origin = {x:e.clientX, y:e.clientY};
+    ensureHoverBox().style.borderRadius = shape === 'circle' ? '50%' : '0';
+  }
+  function endRegion(e) {
+    if (!origin) return;
+    e.preventDefault(); e.stopPropagation();
+    var x = Math.min(origin.x,e.clientX), y = Math.min(origin.y,e.clientY);
+    var w = Math.abs(e.clientX-origin.x), h = Math.abs(e.clientY-origin.y);
+    origin = null;
+    if (w < 4 || h < 4) return;
+    var hits = new Set();
+    for (var i=0;i<7;i++) for (var j=0;j<7;j++) {
+      var u=(i-3)/7, v=(j-3)/7;
+      if (shape === 'circle' && u*u+v*v>0.25) continue;
+      var item=describeElement(document.elementFromPoint(x+w*(0.5+u),y+h*(0.5+v)));
+      if (item && hits.size<10) hits.add(item.selector+' '+item.text.slice(0,30));
+    }
+    emit('canvas:element-picked',{selector:(shape==='circle'?'圈画':'框选')+' '+[x,y,w,h].join(',')+' px @ '+innerWidth+'×'+innerHeight+' · '+Array.from(hits).join('; ')});
+    setInspecting(false);
+    window.addEventListener('click', blockRegionClick, {capture:true,once:true});
+    setTimeout(function(){window.removeEventListener('click',blockRegionClick,true)},0);
+  }
+  function blockRegionClick(e){e.preventDefault();e.stopPropagation()}
   function onInspectorMove(e) {
     if (!inspecting) return;
+    if (shape !== 'point') {
+      if (origin) {
+        var region = ensureHoverBox();
+        Object.assign(region.style,{display:'block',left:Math.min(e.clientX,origin.x)+'px',top:Math.min(e.clientY,origin.y)+'px',width:Math.abs(e.clientX-origin.x)+'px',height:Math.abs(e.clientY-origin.y)+'px'});
+        region.firstChild.textContent = shape==='circle'?'圈画':'框选';
+      }
+      return;
+    }
     var target = e.target;
     if (!target || target === hoverBox || (hoverBox && hoverBox.contains(target))) return;
     var box = ensureHoverBox();
@@ -843,6 +878,7 @@ export function buildBridgeScript({ docId, initialStorage = {}, nonce = '' }) {
     if (!inspecting) return;
     e.preventDefault();
     e.stopPropagation();
+    if (shape !== 'point') return;
     var info = describeElement(e.target);
     setInspecting(false);
     if (info) emit('canvas:element-picked', info);
@@ -858,7 +894,12 @@ export function buildBridgeScript({ docId, initialStorage = {}, nonce = '' }) {
   }
 
   function setInspecting(next) {
+    origin = null;
+    if (hoverBox) { hoverBox.style.borderRadius='0'; hoverBox.style.display='none'; }
     inspecting = !!next;
+    var listen = inspecting ? 'addEventListener' : 'removeEventListener';
+    window[listen]('pointerdown',startRegion,true);
+    window[listen]('pointerup',endRegion,true);
     if (inspecting) {
       document.documentElement.style.cursor = 'crosshair';
       window.addEventListener('mousemove', onInspectorMove, true);
@@ -877,6 +918,7 @@ export function buildBridgeScript({ docId, initialStorage = {}, nonce = '' }) {
     var msg = event && event.data;
     if (!msg || msg.source !== 'dk-dsh-canvas-host') return;
     if (msg.type === 'host:toggle-inspector') {
+      shape = msg.shape || 'point';
       setInspecting(msg.enabled);
     } else if (msg.type === 'host:hydrate-storage' && msg.storage && typeof msg.storage === 'object') {
       memStore = Object.assign({}, msg.storage);

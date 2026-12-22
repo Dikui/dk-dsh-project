@@ -227,6 +227,8 @@ export function createCanvasStore(options = {}) {
         : slugifyDocId(docId || filename || title || 'canvas-app')
 
       const existing = await readMeta(resolvedDocId)
+      if (input.createOnly && existing) throw new Error('画布已存在，请重新新建')
+      if (input.expectedVersion !== undefined && input.expectedVersion !== existing?.version) throw new Error('版本已变化，请先导出草稿再刷新')
       if (content === undefined && existing) {
         content = await readFile(join(docDir(resolvedDocId), existing.filename), 'utf8')
       }
@@ -239,6 +241,7 @@ export function createCanvasStore(options = {}) {
 
       const resolvedKind = kind || inferCanvasKind(filename || existing?.filename || '', content)
       const resolvedFilename = filename || existing?.filename || defaultFilenameFor(resolvedDocId, resolvedKind)
+      if (/[\\/\0]/.test(resolvedFilename) || /^(?:\.{1,2}|meta\.json|state\.json|versions)$/i.test(resolvedFilename)) throw new Error('无效的画布文件名')
       const resolvedTitle = (typeof title === 'string' && title.trim())
         || existing?.title
         || extractHtmlTitle(content)
@@ -482,10 +485,11 @@ export function createCanvasStore(options = {}) {
   /**
    * Restore a historical version as the current head version.
    */
-  function restoreVersion({ docId, version, sessionId } = {}) {
+  function restoreVersion({ docId, version, sessionId, expectedVersion, syncToSourceFile = true } = {}) {
     return serialize(async () => {
       const meta = await readMeta(docId)
       if (!meta) throw new Error(`未找到 Canvas 文档：${docId}`)
+      if (expectedVersion !== undefined && expectedVersion !== meta.version) throw new Error('版本已变化，请刷新后再恢复')
       const entry = (meta.versions || []).find(v => v.version === Number(version))
       if (!entry) throw new Error(`未找到历史版本 v${version}`)
       const content = await readFile(join(docDir(docId), 'versions', entry.file), 'utf8')
@@ -494,7 +498,7 @@ export function createCanvasStore(options = {}) {
         content,
         summary: `回滚自 v${entry.version}`,
         sessionId,
-        syncToSourceFile: true,
+        syncToSourceFile,
       })
     })
   }

@@ -10,11 +10,12 @@ test('Canvas uses a shared /api POST route for list, open and poll', async t => 
   t.after(() => rmSync(root, { recursive: true, force: true }))
   let route
   const ctx = {
+    sessionProjections: { async register(unit) { assert.equal(unit.key, 'dk-dsh-canvas.thread') } },
     connection: { fetch: { register(r) { route = r } } },
     inject([name], fn) { if (name === 'connection') fn(this) },
     effect(fn) { fn() },
   }
-  apply(ctx, { root })
+  await apply(ctx, { root })
   assert.equal(route.path, '/api/dk-dsh-canvas/dispatch')
   assert.deepEqual(route.methods, ['POST'])
   const client = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
