@@ -31,7 +31,7 @@
 3. **Client 端 (`client.js`)**
    - 通过 `window.__ModuleLoader__.load` 动态挂载，零打包构建步骤：
      - **右侧分栏伴随画布 (`ctx.sidebarRightTabs.register` + `sidebar.right.pane.tab`)**：支持边对话边操作白板，`keepMounted: true` 保持画布上下文常驻，支持快捷键 `Cmd+Shift+K` 与顶部胶囊入口。
-     - **左侧主视图全屏画布 (`sidebar.panellist` + `main`)**：支持一键切换至宽屏沉浸式战略白板编辑模式。
+     - **左侧唯一入口 Project (`sidebar.panellist` + `main`)**：中英文均打开项目工作台，画布从工作台顶部进入，保留旧画布主视图路由。
    - 作品库、新建、历史与 Ask AI 面板共享预览、源码、状态三视图；通过当前绑定的 `session.prompt` 排队发送，历史版本不接收状态写入。
 
 ## 2. 磁盘存储结构

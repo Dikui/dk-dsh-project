@@ -1,7 +1,7 @@
 /* dk-dsh-project · client half (native dynamic client bundle, zero build step)
  *
  * Mounts into:
- * 1. Main panel `project-workspace` (sidebar.panellist entry "项目中枢"): multi-project workbench
+ * 1. Main panel `project-workspace` (sidebar.panellist entry "Project"): multi-project workbench
  *    with project space, task board, contacts, personal todo inbox, confirmations, follow-up rules,
  *    logs / meetings / reports, project canvas link, assets, custom modules and the project assistant
  *    (which reuses the current DSH session through `session.prompt`).
@@ -70,7 +70,7 @@
       'type.label': '交互画布',
       'guide.title': '交互画布 (Canvas)',
       'guide.desc': '实时预览与双向编辑 HTML、战略白板、React 与 3D 应用',
-      'panel.label': '项目中枢',
+      'panel.label': 'Project',
       'panel.assistant': '项目助理',
       'toolbar.preview': '预览',
       'toolbar.code': '源码',
@@ -134,7 +134,7 @@
       'nav.custom': '自定义模块',
       'nav.canvas': '项目画布',
       'nav.assistant': '项目助理',
-      'nav.label': '项目中枢',
+      'nav.label': 'Project',
       'nav.tab.canvas': '画布',
       'nav.tab.project': '项目',
       'ws.title': '我的工作台',
@@ -494,7 +494,7 @@
       'type.label': 'Canvas',
       'guide.title': 'Interactive Canvas',
       'guide.desc': 'Live preview & two-way sync for HTML, Strategy Whiteboards, React & 3D apps',
-      'panel.label': 'Project Hub',
+      'panel.label': 'Project',
       'panel.assistant': 'Project Assistant',
       'toolbar.preview': 'Preview',
       'toolbar.code': 'Code',
@@ -558,7 +558,7 @@
       'nav.custom': 'Modules',
       'nav.canvas': 'Project canvas',
       'nav.assistant': 'Project Assistant',
-      'nav.label': 'Project Hub',
+      'nav.label': 'Project',
       'nav.tab.canvas': 'Canvas',
       'nav.tab.project': 'Project',
       'ws.title': 'My Workspace',
@@ -2492,7 +2492,7 @@
                 return h('div', { key: docId, className: 'dkw-card-item' },
                   h('div', { className: 'dkw-row' },
                     h('strong', { className: 'dkw-grow' }, d ? (d.title || d.docId) : docId),
-                    h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-primary', onClick: function () { if (props.onOpenCanvas) props.onOpenCanvas(docId) } }, tr('canvas.open')),
+                    props.onShowCanvas && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-primary', onClick: function () { props.onShowCanvas(docId) } }, tr('canvas.open')),
                     h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { if (props.onOpenCanvas) props.onOpenCanvas(docId) } }, tr('canvas.openRight')),
                     h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-ghost', onClick: function () { unlink(docId) } }, tr('canvas.unlink'))),
                   h('div', { className: 'dkw-item-sub' }, d ? (d.kind + ' · v' + d.version + ' · ' + fmtDate(d.updatedAt)) : tr('common.unknown')))
@@ -2622,7 +2622,7 @@
             h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { setCreateKind({ kind: 'rule', projectId: projectId }) } }, '＋ ' + tr('kind.rule'))),
           list3.length ? list3.map(function (r) { return h(RecordRow, { key: r.id, record: r, records: records, onOpen: props.onOpenRecord }) }) : h('div', { className: 'dkw-muted', style: { fontSize: '12px' } }, tr('rules.empty')))
       } else if (tab === 'canvas') {
-        body = h(CanvasLinkView, { project: project, records: records, api: props.api, onOpenCanvas: props.onOpenCanvas, onAskCanvas: props.onAskCanvas })
+        body = h(CanvasLinkView, { project: project, records: records, api: props.api, onShowCanvas: props.onShowCanvas, onOpenCanvas: props.onOpenCanvas, onAskCanvas: props.onAskCanvas })
       } else {
         var moreKinds = MORE_KINDS.filter(k => !asArray(meta.hiddenModules).includes(k))
         body = h('div', { className: 'dkw-stack' },
@@ -2796,7 +2796,7 @@
         try { var list = await api.search(searchText); setSearchRecords(list) } catch (error) { toast(error.message) } finally { setSearchBusy(false) }
       }
 
-      var common = { records: records, api: api, projectId: projectId, onNew: onNew, onEdit: onEdit, onOpenRecord: onOpenRecord, onOpenProject: onOpenProject, onOpenCanvas: props.onOpenCanvas, onAskCanvas: props.onAskCanvas, binding: props.binding, onSaved: onSaved }
+      var common = { records: records, api: api, projectId: projectId, onNew: onNew, onEdit: onEdit, onOpenRecord: onOpenRecord, onOpenProject: onOpenProject, onShowCanvas: props.onShowCanvas, onOpenCanvas: props.onOpenCanvas, onAskCanvas: props.onAskCanvas, binding: props.binding, onSaved: onSaved }
       var body = null
       if (view.name === 'dashboard') body = h(DashboardView, common)
       else if (view.name === 'projects') body = h(ProjectsView, common)
@@ -2868,6 +2868,7 @@
         h('form', { className: 'dkw-row', onSubmit: runSearch, style: { flex: '0 1 260px' } },
           h(TextInput, { small: true, value: searchText, placeholder: tr('ws.searchPlaceholder'), onChange: setSearchText }),
           h('button', { type: 'submit', className: 'dkw-btn dkw-btn-sm', disabled: searchBusy }, tr('ws.search'))),
+        props.onShowCanvas && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onShowCanvas() } }, tr('nav.tab.canvas')),
         viewName === 'space'
           ? h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { api.setView({ name: 'assistant' }, projectId) } }, '✦ ' + tr('nav.assistant'))
           : h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-primary', onClick: function () { onNew('project') } }, tr('ws.newProject')))
@@ -2927,6 +2928,15 @@
     return { Workbench: Workbench, createWorkbenchStore: createWorkbenchStore, createApi: createApi }
   }
 
+
+    function WorkbenchIcon(props) {
+      return h('svg', {
+        width: props.size, height: props.size, viewBox: '0 0 24 24', fill: 'none',
+        stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round',
+        'aria-hidden': 'true'
+      }, h('rect', { x: 3, y: 4, width: 18, height: 16, rx: 3 }),
+      h('path', { d: 'M7.5 8v4M12 8v8M16.5 8v2' }))
+    }
 
     function CanvasIcon(props) {
       var sz = (props && props.size) || 16
@@ -3570,7 +3580,7 @@
 
 
 
-    // ---- Project Hub registrations ----------------------------------------
+    // ---- Project registrations ----------------------------------------
     // One shared store/api for the workbench (main panel) and the compact project tab.
     var workbenchKit = createWorkbench(React)
     var workbench = workbenchKit.Workbench
@@ -3677,11 +3687,19 @@
             var mounted = ctx.uiSession && ctx.uiSession.adapter && ctx.uiSession.adapter.current
             var id = React.useSyncExternalStore(function (fn) { return (mounted && mounted.subscribe && mounted.subscribe(fn)) || (function () {}) }, function () { return (mounted && mounted.getSnapshot && mounted.getSnapshot() && mounted.getSnapshot().key) || null })
             var binding = id && ctx.sessions && typeof ctx.sessions.binding === 'function' ? ctx.sessions.binding(id) : null
-            return h(workbench, { h: h, api: workbenchApi, mode: 'full', binding: binding, onOpenCanvas: function (docId) { if (scopeRef.current && scopeRef.current.sidebarRight && typeof scopeRef.current.sidebarRight.openTab === 'function') { try { scopeRef.current.sidebarRight.openTab(TAB_KIND, { params: { docId: docId } }) } catch (_) {} } } })
+            var [canvas, setCanvas] = useState(null)
+            if (canvas) return h('div', { className: 'dkw-root' },
+              h('header', { className: 'dkw-top' },
+                h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { setCanvas(null) } }, '← ' + tr('panel.label')),
+                h('strong', null, tr('nav.tab.canvas'))),
+              h(CanvasSurface, { tr: tr, surface: 'main', key: id, sessions: ctx.sessions, sessionId: id, initialDocId: canvas.docId }))
+            return h(workbench, { h: h, api: workbenchApi, mode: 'full', binding: binding,
+              onShowCanvas: function (docId) { setCanvas({ docId: docId || null }) },
+              onOpenCanvas: function (docId) { if (scopeRef.current && scopeRef.current.sidebarRight && typeof scopeRef.current.sidebarRight.openTab === 'function') { try { scopeRef.current.sidebarRight.openTab(TAB_KIND, { params: { docId: docId } }) } catch (_) {} } } })
           })
         })
 
-        // Left navigation: one entry for the Project Hub (main panel).
+        // Left navigation: one entry for Project (main panel).
         ctx.slots.inject('sidebar.panellist', function () {
           return ctx.slots.register({
             name: 'sidebar.panellist',
@@ -3693,19 +3711,7 @@
           })
         })
 
-        // Left navigation: the original Canvas entry (full-screen canvas panel).
-        ctx.slots.inject('sidebar.panellist', function () {
-          return ctx.slots.register({
-            name: 'sidebar.panellist',
-            id: NS,
-            order: 35,
-            label: function () { return tr('nav.tab.canvas') }
-          }, function LeftNavCanvasIcon(props) {
-            return h(CanvasIcon, { size: (props && props.size) || 18 })
-          })
-        })
-
-        // Main panel Canvas (global mode, replaced by the workbench entry above).
+        // Preserve direct access for saved Canvas routes, without a second sidebar row.
         ctx.slots.inject('main', function () {
           return ctx.slots.register({ name: 'main', key: NS }, function FullCanvasMain() {
             var mounted = ctx.uiSession && ctx.uiSession.adapter && ctx.uiSession.adapter.current

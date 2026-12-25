@@ -28,7 +28,7 @@ function createReactShim() {
 
 // Load client.js in a VM where window.__ModuleLoader__ captures the plugin factory.
 function loadClient() {
-  const { React } = createReactShim()
+  const { React, hooks } = createReactShim()
   let captured = null
   const windowObj = {
     location: { protocol: 'http:' },
@@ -68,7 +68,7 @@ function loadClient() {
     if (name === 'react') return React
     return {}
   })
-  return { plugin, captured, React }
+  return { plugin, captured, React, hooks }
 }
 
 function makeCtx() {
@@ -118,7 +118,34 @@ test('DSH can resolve the client by its package name', () => {
   assert.equal(plugin.name, name)
 })
 
-test('client registers the Project Hub panel, Canvas panel and right-sidebar tab', () => {
+test('the Project sidebar icon renders at the host-provided size', () => {
+  const { ctx, registrations } = makeCtx()
+  loadClient().plugin.apply(ctx)
+  const row = registrations.find(r => r.def.name === 'sidebar.panellist' && r.def.id === 'project-workspace')
+  const icon = row.component({ size: 17, active: false })
+  const svg = typeof icon.type === 'function' ? icon.type(icon.props) : icon
+  assert.equal(svg.type, 'svg')
+  assert.equal(svg.props.width, 17)
+  assert.equal(svg.props.height, 17)
+})
+
+test('only Project appears in the sidebar and opens the full workbench in both languages', () => {
+  const { ctx, registrations, localeDictionaries } = makeCtx()
+  let lang = 'en'
+  ctx.locale.bind = ns => key => localeDictionaries.find(d => d.ns === ns).dict[lang][key]
+  loadClient().plugin.apply(ctx)
+  const rows = registrations.filter(r => r.def.name === 'sidebar.panellist')
+  assert.equal(rows.length, 1)
+  for (lang of ['zh', 'en']) {
+    assert.equal(rows[0].def.label(), 'Project')
+    const meta = JSON.parse(readFileSync(new URL(`../locale/${lang}.json`, import.meta.url), 'utf8')).meta
+    assert.equal(meta.title, 'Project')
+  }
+  const main = registrations.find(r => r.def.name === 'main' && r.def.key === rows[0].def.id)
+  assert.equal(main.component().props.mode, 'full')
+})
+
+test('Canvas main and right-sidebar surfaces remain available without a second sidebar row', () => {
   const { plugin } = loadClient()
   const { ctx, registrations } = makeCtx()
   plugin.apply(ctx)
@@ -126,10 +153,6 @@ test('client registers the Project Hub panel, Canvas panel and right-sidebar tab
   const mainKeys = registrations.filter(r => r.def.name === 'main').map(r => r.def.key)
   assert.ok(mainKeys.includes('project-workspace'), 'workbench main panel must be registered')
   assert.ok(mainKeys.includes('dk-dsh-canvas'), 'canvas main panel must stay registered')
-
-  const entries = registrations.filter(r => r.def.name === 'sidebar.panellist').map(r => r.def.id)
-  assert.ok(entries.includes('project-workspace'), 'sidebar entry for the workbench must exist')
-  assert.ok(entries.includes('dk-dsh-canvas'), 'canvas sidebar entry must stay')
 
   const kinds = registrations.filter(r => r.def.name === 'sidebar.right.pane.tab').map(r => r.def.key)
   assert.ok(kinds.includes('dk-dsh-canvas/tab'), 'right-sidebar canvas tab must stay registered')
@@ -148,18 +171,30 @@ test('client keeps the canvas bridge URL and both locale dictionaries', () => {
 test('right-sidebar project tab reuses the shared workbench store and exposes a Canvas switch', () => {
   assert.ok(clientSource.includes('RightSidebarCanvasBody'))
   assert.ok(clientSource.includes("section === 'project'"), 'right tab must render the project view')
-  assert.ok(clientSource.includes('WorkbenchIcon'))
 })
 
-test('client workbench exposes real project operations, not demo data', () => {
-  const { plugin } = loadClient()
+test('Project opens a document in the main Canvas and returns without changing the right tab', () => {
+  const { plugin, hooks } = loadClient()
   const { ctx, registrations } = makeCtx()
+  const opened = []
+  ctx.sidebarRight.openTab = (kind, options) => opened.push([kind, options.params.docId])
   plugin.apply(ctx)
-  // Render the workbench slot component in a minimal hook configuration to ensure it constructs.
   const workbench = registrations.find(r => r.def.name === 'main' && r.def.key === 'project-workspace')
-  assert.ok(workbench, 'workbench main component must be registered')
   const canvas = registrations.find(r => r.def.name === 'main' && r.def.key === 'dk-dsh-canvas')
-  assert.ok(typeof canvas.component === 'function')
+  const render = () => { hooks.cursor = 0; return workbench.component() }
+  const project = render()
+  project.props.onShowCanvas('doc-a')
+  const [header, surface] = render().children
+  assert.equal(surface.type, canvas.component().type)
+  assert.equal(surface.props.initialDocId, 'doc-a')
+  const back = header.children[0]
+  assert.equal(back.children[0], '← Project')
+  back.props.onClick()
+  assert.equal(render().type, project.type)
+  assert.deepEqual(opened, [])
+  render().props.onOpenCanvas('doc-b')
+  assert.deepEqual(opened, [['canvas', 'doc-b']])
+  assert.equal(render().type, project.type)
 })
 
 
