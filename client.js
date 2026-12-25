@@ -1,4 +1,4 @@
-/* dk-dsh-canvas · client half (native dynamic client bundle, zero build step)
+/* dk-dsh-project · client half (native dynamic client bundle, zero build step)
  *
  * Mounts into:
  * 1. Main panel `project-workspace` (sidebar.panellist entry "项目中枢"): multi-project workbench
@@ -21,6 +21,8 @@
 (function () {
   'use strict'
 
+  var MODULE_ID = 'dk-dsh-project'
+  // Keep the existing Canvas panel, locale and bridge identifiers stable.
   var NS = 'dk-dsh-canvas'
   var TAB_ID = 'dk-dsh-canvas/tab'
   var TAB_KIND = 'canvas'
@@ -3619,7 +3621,7 @@
 
 
     return {
-      name: NS,
+      name: MODULE_ID,
       inject: ['slots', 'locale', 'sessions', 'uiSession'],
       apply: function (ctx) {
         var effect = function (fn, label) {
@@ -3824,7 +3826,7 @@
 
   if (typeof window !== 'undefined' && window.__ModuleLoader__ && typeof window.__ModuleLoader__.load === 'function') {
     window.__ModuleLoader__.load({
-      id: NS,
+      id: MODULE_ID,
       factory: function (require) {
         return createPlugin(require('react'))
       }

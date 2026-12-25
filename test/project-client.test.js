@@ -110,6 +110,14 @@ function makeCtx() {
   return { ctx, registrations, localeDictionaries, tabs, shortcuts }
 }
 
+// Regression: the Canvas rename left the sidebar module unreachable by package name.
+test('DSH can resolve the client by its package name', () => {
+  const { name } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  const { captured, plugin } = loadClient()
+  assert.equal(captured.id, name)
+  assert.equal(plugin.name, name)
+})
+
 test('client registers the Project Hub panel, Canvas panel and right-sidebar tab', () => {
   const { plugin } = loadClient()
   const { ctx, registrations } = makeCtx()
