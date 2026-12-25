@@ -1,6 +1,6 @@
-# dk-dsh-canvas 架构契约 (CONTRACT)
+# dk-dsh-project 架构契约 (CONTRACT)
 
-`dk-dsh-canvas` 是一个集成 Canvas 的 DSH 项目管理插件。左侧工作台与右侧画布复用原插件、Host 端点及数据根目录。
+`dk-dsh-project` 是一个集成 Canvas 的 DSH 项目管理插件。左侧工作台与右侧画布沿用原 Host 端点及数据根目录。
 
 ## 项目数据与调用边界
 
