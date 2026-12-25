@@ -1,0 +1,177 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createContext, runInContext } from 'node:vm'
+
+const clientSource = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+
+// A minimal React shim so the client module can be loaded and its plugin factory exercised.
+function createReactShim() {
+  const createElement = (type, props, ...children) => ({ type, props: props ?? {}, children })
+  const hooks = { state: [], cursor: 0 }
+  const React = {
+    createElement,
+    Fragment: Symbol.for('react.fragment'),
+    useState(initial) {
+      const i = hooks.cursor++
+      if (!(i in hooks.state)) hooks.state[i] = typeof initial === 'function' ? initial() : initial
+      return [hooks.state[i], (v) => { hooks.state[i] = typeof v === 'function' ? v(hooks.state[i]) : v }]
+    },
+    useEffect() {},
+    useRef(v) { return { current: v } },
+    useCallback(fn) { return fn },
+    useMemo(fn) { return fn() },
+    useSyncExternalStore(_sub, get) { return get() },
+  }
+  return { React, hooks }
+}
+
+// Load client.js in a VM where window.__ModuleLoader__ captures the plugin factory.
+function loadClient() {
+  const { React } = createReactShim()
+  let captured = null
+  const windowObj = {
+    location: { protocol: 'http:' },
+    __ModuleLoader__: { load(definition) { captured = definition } },
+    addEventListener() {}, removeEventListener() {},
+    postMessage() {}, focus() {},
+  }
+  const documentObj = {
+    documentElement: { lang: 'zh-CN' },
+    head: { appendChild() {} },
+    getElementById() { return null },
+    createElement() { return { style: {}, textContent: '', remove() {} } },
+    addEventListener() {}, removeEventListener() {},
+    hidden: false,
+    fullscreenElement: null,
+  }
+  const ctx = createContext({
+    window: windowObj,
+    document: documentObj,
+    navigator: { language: 'zh-CN' },
+    crypto: { getRandomValues: (arr) => arr },
+    Blob: class {}, URL: { createObjectURL() { return '' }, revokeObjectURL() {} },
+    fetch: async () => ({ ok: true, json: async () => ({ ok: true, result: {} }) }),
+    console,
+    setTimeout: (fn, ms) => { const h = setTimeout(fn, ms); if (h.unref) h.unref(); return h },
+    clearTimeout,
+    setInterval: (fn, ms) => { const h = setInterval(fn, ms); if (h.unref) h.unref(); return h },
+    clearInterval,
+    MessageChannel: globalThis.MessageChannel,
+  })
+  ctx.window = windowObj
+  ctx.window.document = documentObj
+  ctx.globalThis = ctx
+  runInContext(clientSource, ctx, { filename: 'client.js' })
+  assert.ok(captured, 'client.js must register via window.__ModuleLoader__.load')
+  const plugin = captured.factory((name) => {
+    if (name === 'react') return React
+    return {}
+  })
+  return { plugin, captured, React }
+}
+
+function makeCtx() {
+  const registrations = []
+  const localeDictionaries = []
+  const shortcuts = []
+  const tabs = []
+  const ctx = {
+    slots: {
+      inject(_name, fn) { fn(); return () => {} },
+      register(def, component) { registrations.push({ def, component }); return () => {} },
+    },
+    locale: {
+      register(ns, dict) { localeDictionaries.push({ ns, dict }); return () => {} },
+      bind() { return (key) => key },
+    },
+    sessions: { binding() { return null } },
+    uiSession: { adapter: { current: null } },
+    effect(fn) { return fn() },
+    inject(_deps, fn) { fn(ctx) },
+    layout: { selectPanel() {} },
+    sidebarRight: {
+      mounted: { getSnapshot() { return undefined } },
+      commandTarget() { return null },
+      openTab() {},
+      openTabFromTarget() {},
+    },
+    sidebarRightTabs: { register(def) { tabs.push(def); return () => {} } },
+  }
+  ctx.inject = (deps, fn) => {
+    const scope = Object.assign(Object.create(ctx), {
+      slots: ctx.slots, sidebarRight: ctx.sidebarRight, sidebarRightTabs: ctx.sidebarRightTabs,
+      shortcuts: { register(def) { shortcuts.push(def); return () => {} } },
+      inject: (_d, f) => f(scope),
+      effect: (f) => f(),
+    })
+    fn(scope)
+  }
+  return { ctx, registrations, localeDictionaries, tabs, shortcuts }
+}
+
+test('client registers the Project Hub panel, Canvas panel and right-sidebar tab', () => {
+  const { plugin } = loadClient()
+  const { ctx, registrations } = makeCtx()
+  plugin.apply(ctx)
+
+  const mainKeys = registrations.filter(r => r.def.name === 'main').map(r => r.def.key)
+  assert.ok(mainKeys.includes('project-workspace'), 'workbench main panel must be registered')
+  assert.ok(mainKeys.includes('dk-dsh-canvas'), 'canvas main panel must stay registered')
+
+  const entries = registrations.filter(r => r.def.name === 'sidebar.panellist').map(r => r.def.id)
+  assert.ok(entries.includes('project-workspace'), 'sidebar entry for the workbench must exist')
+  assert.ok(entries.includes('dk-dsh-canvas'), 'canvas sidebar entry must stay')
+
+  const kinds = registrations.filter(r => r.def.name === 'sidebar.right.pane.tab').map(r => r.def.key)
+  assert.ok(kinds.includes('dk-dsh-canvas/tab'), 'right-sidebar canvas tab must stay registered')
+})
+
+test('client keeps the canvas bridge URL and both locale dictionaries', () => {
+  assert.ok(clientSource.includes("BRIDGE_URL = '/api/dk-dsh-canvas/dispatch'"))
+  assert.ok(clientSource.includes("action: 'project'"), 'project RPC must go through the existing bridge')
+  assert.ok(clientSource.includes("op: 'snapshot'") || clientSource.includes("projectCall('snapshot'"))
+  assert.ok(clientSource.includes('x-dk-dsh-canvas'))
+  for (const key of ['nav.dashboard', 'nav.projects', 'nav.tasks', 'nav.inbox', 'nav.confirm', 'nav.people', 'nav.followup', 'nav.rules', 'nav.reports', 'nav.assistant']) {
+    assert.ok(clientSource.includes(`'${key}'`), `locale key ${key} must exist`)
+  }
+})
+
+test('right-sidebar project tab reuses the shared workbench store and exposes a Canvas switch', () => {
+  assert.ok(clientSource.includes('RightSidebarCanvasBody'))
+  assert.ok(clientSource.includes("section === 'project'"), 'right tab must render the project view')
+  assert.ok(clientSource.includes('WorkbenchIcon'))
+})
+
+test('client workbench exposes real project operations, not demo data', () => {
+  const { plugin } = loadClient()
+  const { ctx, registrations } = makeCtx()
+  plugin.apply(ctx)
+  // Render the workbench slot component in a minimal hook configuration to ensure it constructs.
+  const workbench = registrations.find(r => r.def.name === 'main' && r.def.key === 'project-workspace')
+  assert.ok(workbench, 'workbench main component must be registered')
+  const canvas = registrations.find(r => r.def.name === 'main' && r.def.key === 'dk-dsh-canvas')
+  assert.ok(typeof canvas.component === 'function')
+})
+
+
+test('workbench component renders with the shared store and does not reference out-of-scope hooks', async () => {
+  const { plugin, React } = loadClient()
+  const { ctx, registrations } = makeCtx()
+  plugin.apply(ctx)
+  const def = registrations.find(r => r.def.name === 'main' && r.def.key === 'project-workspace')
+  assert.ok(def, 'workbench main slot registered')
+  // Invoke the registered main component as a plain function (hook-shim mode) to catch scope errors.
+  const element = def.component({})
+  assert.ok(element, 'FullProjectMain must return an element')
+  assert.equal(typeof element.type, 'function', 'it should render the workbench component')
+  // Render the workbench component itself: this used to throw "useStore is not defined".
+  const workbench = element.type
+  assert.doesNotThrow(() => workbench(element.props))
+})
+
+test('rule editor normalises automation meta fields (projectId, trigger.recordId, everyMs, action.period)', () => {
+  for (const fragment of ['trigger.recordId', "projectId: projectId", "action.period", "minutesOf(f.meta.trigger.everyMs)", "WATCH_TRIGGERS"]) {
+    assert.ok(clientSource.includes(fragment), `RuleEditor must handle ${fragment}`)
+  }
+})

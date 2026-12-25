@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs'
 import { isAbsolute, parse, resolve } from 'node:path'
 import { createCanvasStore } from './src/store.js'
 import { canvasThread } from './src/thread.js'
+import { createProjectRuntime, projectTools, projectSkill } from './src/project-runtime.js'
 
 export const ROUTE_PATH = '/api/dk-dsh-canvas/dispatch'
 const REQUEST_HEADER = 'x-dk-dsh-canvas'
@@ -23,6 +24,7 @@ const SKILL_NAME = 'canvas-builder'
 const SKILL_FILE = new URL('./skills/canvas-builder.md', import.meta.url)
 
 const ALLOWED_ACTIONS = new Set([
+  'project',
   'poll',
   'list',
   'open',
@@ -53,7 +55,7 @@ export const Config = {
       if (!isRecord(input)) return { issues: [{ message: 'Host 配置必须是对象', path: [] }] }
       const issues = []
       for (const key of Object.keys(input)) {
-        if (key !== 'root') issues.push({ message: `未知配置项：${key}`, path: [key] })
+        if (!['root','enableBotDelivery'].includes(key)) issues.push({ message: `未知配置项：${key}`, path: [key] })
       }
       let root
       if (input.root !== undefined) {
@@ -63,8 +65,9 @@ export const Config = {
           root = input.root
         }
       }
+      if (input.enableBotDelivery !== undefined && typeof input.enableBotDelivery !== 'boolean') issues.push({ message: 'enableBotDelivery 必须是布尔值', path: ['enableBotDelivery'] })
       if (issues.length > 0) return { issues }
-      return { value: root === undefined ? {} : { root } }
+      return { value: { ...(root ? { root } : {}), ...(input.enableBotDelivery === true ? { enableBotDelivery: true } : {}) } }
     },
   },
 }
@@ -75,11 +78,18 @@ export async function apply(ctx, config = {}) {
   await ctx.sessionProjections.register(canvasThread)
   const settings = isRecord(config) ? config : {}
   const store = createCanvasStore({ root: settings.root })
+  const projects = createProjectRuntime(ctx, store.rootDir, settings)
+  ctx.effect(() => {
+    projects.start()
+    return () => projects.close()
+  }, 'dk-dsh-canvas: project lifecycle')
 
   async function dispatch(action, input = {}, actor = 'user') {
     if (!ALLOWED_ACTIONS.has(action)) throw new Error(`不支持的操作：${action}`)
     const payload = isRecord(input) ? input : {}
     switch (action) {
+      case 'project':
+        return projects.dispatch(payload, actor)
       case 'poll':
         return store.pollStatus(payload.sessionId)
       case 'list':
@@ -106,12 +116,13 @@ export async function apply(ctx, config = {}) {
   }
 
   ctx.inject(['tools'], (child) => {
-    for (const tool of buildAgentTools(store)) {
+    for (const tool of [...buildAgentTools(store), ...projectTools(projects)]) {
       child.effect(() => child.tools.register(tool), `dk-dsh-canvas: tool ${tool.name}`)
     }
   })
 
   ctx.inject(['skills'], (child) => {
+    child.effect(() => child.skills.register(projectSkill()), 'dk-dsh-canvas: skill project-assistant')
     child.effect(() => child.skills.register(runtimeSkill()), 'dk-dsh-canvas: skill canvas-builder')
   })
 

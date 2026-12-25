@@ -1,11 +1,17 @@
 # dk-dsh-canvas 架构契约 (CONTRACT)
 
-`dk-dsh-canvas` 是面向 DeepSeek Harness (`dsh`) 桌面端与 Web 端的零构建依赖交互画布插件，完整复刻并增强了 Gemini Canvas 的双栏实时协作体验与战略白板 (`Strategy Whiteboard`) 持久化能力。
+`dk-dsh-canvas` 是一个集成 Canvas 的 DSH 项目管理插件。左侧工作台与右侧画布复用原插件、Host 端点及数据根目录。
+
+## 项目数据与调用边界
+
+- `src/project-runtime.js` 统一处理 `action: project` 和项目工具。工具固定为 agent，桥接请求视为 user，定时器使用 automation；不依赖请求体声明的角色。仅用于可信内部环境，不构成用户鉴权。
+- `src/project-store.js` 使用根目录的 `project-store.sqlite`，写入、追踪及请求去重在事务内完成。更新、流转与转化需携带最新 version。决策/变更审批与任务验收必须由人完成。旧画布数据仍由 `src/store.js` 管理。
+- `src/project-bot.js` 接收显式提交的消息；`src/project-automation.js` 负责规则执行及失败退避；`src/project-reports.js` 负责统计和会议行动项。报告按服务器本地日历统计。规则与项目绑定，跨项目报告用预览。
 
 ## 1. 模块分层与职责
 
 1. **Host 端 (`index.js` → `host.js` + `src/store.js` + `src/check-canvas.js` + `src/sandbox-runtime.js`)**
-   - 注册 6 个面向 Agent 的原生工具：
+   - 除项目技能与四个项目工具外，保留 6 个画布工具：
      - `canvas_restore`：校验当前版本后恢复源码，不回写关联文件。
      - `canvas_open`：新建、覆盖保存或从本机文件路径 (`filePath` + 可选 `stateJsonPath`) 打开单文件交互应用 (`html` / `react` / `svg` / `markdown`)，自动执行静态质量检查并触发前端右侧画布弹出。
      - `canvas_patch`：对已有 `docId` 执行精确增量搜索替换补丁，生成新版本快照并热刷新画布，保留用户交互状态。
