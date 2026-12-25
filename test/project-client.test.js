@@ -184,7 +184,9 @@ test('Project opens a document in the main Canvas and returns without changing t
   const render = () => { hooks.cursor = 0; return workbench.component() }
   const project = render()
   project.props.onShowCanvas('doc-a')
-  const [header, surface] = render().children
+  const [strip, header, surface] = render().children
+  assert.equal(strip.props.className, 'dkw-window-strip')
+  assert.equal(strip.props['data-window-drag'], '')
   assert.equal(surface.type, canvas.component().type)
   assert.equal(surface.props.initialDocId, 'doc-a')
   const back = header.children[0]
@@ -210,7 +212,10 @@ test('workbench component renders with the shared store and does not reference o
   assert.equal(typeof element.type, 'function', 'it should render the workbench component')
   // Render the workbench component itself: this used to throw "useStore is not defined".
   const workbench = element.type
-  assert.doesNotThrow(() => workbench(element.props))
+  const full = workbench(element.props)
+  assert.equal(full.children[0].props.className, 'dkw-window-strip')
+  const compact = workbench({ ...element.props, mode: 'compact' })
+  assert.equal(compact.children.some(child => child?.props?.className === 'dkw-window-strip'), false)
 })
 
 test('rule editor normalises automation meta fields (projectId, trigger.recordId, everyMs, action.period)', () => {

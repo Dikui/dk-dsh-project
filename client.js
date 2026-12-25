@@ -1478,6 +1478,10 @@
     }
   }
 
+  function windowStrip(h) {
+    return h('div', { className: 'dkw-window-strip', 'data-window-drag': '', 'aria-hidden': true })
+  }
+
   // ---- Workbench core -------------------------------------------------------
   // `createWorkbench` returns a React component bound to one shared WorkbenchApi. Both the main
   // panel and the compact right-sidebar project tab render the same component with `mode`.
@@ -1797,8 +1801,7 @@
           h('div', { className: 'dkw-top', style: { padding: '0 0 12px', border: 0 } },
             h('div', { className: 'dkw-grow' },
               h('h1', null, tr('ws.title')),
-              h('small', null, tr('ws.subtitle', { date: fmtDate(new Date().toISOString()) }))),
-            h('button', { type: 'button', className: 'dkw-btn dkw-btn-primary', onClick: function () { props.onNew('project') } }, tr('ws.newProject'))),
+              h('small', null, tr('ws.subtitle', { date: fmtDate(new Date().toISOString()) })))),
           h('div', { className: 'dkw-metrics' },
             metric(tr('ws.metrics.activeProjects'), active.length, 'projects', 'projects'),
             metric(tr('ws.metrics.todo'), recordsByKind(records, 'task').filter(function (t) { return t.status !== 'done' }).length, 'tasks', 'tasks'),
@@ -2812,8 +2815,10 @@
       else if (view.name === 'space') body = h(SpaceView, common)
       else body = h(DashboardView, common)
 
+      var chrome = props.mode === 'full' && windowStrip(h)
       if (snap.error && !records.length) {
         return h('div', { className: 'dkw-root', 'data-theme': 'auto' },
+          chrome,
           h('div', { className: 'dkw-page' },
             h('div', { className: 'dkw-page-narrow' },
               h(EmptyState, { icon: '⚠' }, tr('ws.stale', { error: snap.error }) + ' ',
@@ -2821,6 +2826,7 @@
       }
       if (!snap.loaded && snap.loading) {
         return h('div', { className: 'dkw-root', 'data-theme': 'auto' },
+          chrome,
           h('div', { className: 'dkw-page' }, h('div', { className: 'dkw-page-narrow' }, h('div', { className: 'dkw-muted', style: { padding: '32px 0', textAlign: 'center' } }, tr('ws.loading')))))
       }
 
@@ -2871,7 +2877,8 @@
         props.onShowCanvas && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onShowCanvas() } }, tr('nav.tab.canvas')),
         viewName === 'space'
           ? h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { api.setView({ name: 'assistant' }, projectId) } }, '✦ ' + tr('nav.assistant'))
-          : h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-primary', onClick: function () { onNew('project') } }, tr('ws.newProject')))
+          : viewName !== 'projects' && (viewName !== 'dashboard' || records.length > 0) &&
+            h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-primary', onClick: function () { onNew('project') } }, tr('ws.newProject')))
 
       var overlay = null
       if (searchOpen) {
@@ -2914,6 +2921,7 @@
       }
 
       return h('div', { className: 'dkw-root', 'data-theme': 'auto' },
+        chrome,
         h('div', { className: 'dkw-layout' },
           nav,
           h('div', { className: 'dkw-main' },
@@ -3419,6 +3427,7 @@
       var preview = docData && mode === 'preview'
       var nextTheme = { auto: 'light', light: 'dark', dark: 'auto' }[theme]
       return h('div', { className: 'dkc-root', ref: rootRef, 'data-theme': theme },
+        props.standalone && windowStrip(h),
         h('header', { className: 'dkc-toolbar' },
           h('div', { className: 'dkc-dock dkc-docs' },
             tool('files','作品库',()=>openPanel('library'),{active:panel==='library',text:'作品库'}),
@@ -3672,6 +3681,8 @@
           style.id = STYLE_ID
           style.textContent = STYLES + '\n' + WORKBENCH_CSS + `
             .dkw-root{container-type:inline-size;color-scheme:dark;--wb-accent:#278870}
+            .dkw-window-strip{flex:none;height:0}
+            html[data-platform='darwin'] .dkw-window-strip{height:var(--dsh-frame-top-clearance,48px)}
             .dkw-grid>*,.dkw-stack,.dkw-card,.dkw-row>*{min-width:0;overflow-wrap:anywhere}
             .dkw-proj-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
             .dkw-tag{flex-shrink:0;white-space:nowrap}
@@ -3689,6 +3700,7 @@
             var binding = id && ctx.sessions && typeof ctx.sessions.binding === 'function' ? ctx.sessions.binding(id) : null
             var [canvas, setCanvas] = useState(null)
             if (canvas) return h('div', { className: 'dkw-root' },
+              windowStrip(h),
               h('header', { className: 'dkw-top' },
                 h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { setCanvas(null) } }, '← ' + tr('panel.label')),
                 h('strong', null, tr('nav.tab.canvas'))),
@@ -3716,7 +3728,7 @@
           return ctx.slots.register({ name: 'main', key: NS }, function FullCanvasMain() {
             var mounted = ctx.uiSession && ctx.uiSession.adapter && ctx.uiSession.adapter.current
             var id = React.useSyncExternalStore(function (fn) { return (mounted && mounted.subscribe && mounted.subscribe(fn)) || (function () {}) }, function () { return (mounted && mounted.getSnapshot && mounted.getSnapshot() && mounted.getSnapshot().key) || null })
-            return h(CanvasSurface, { tr: tr, surface: 'main', key: id, sessions: ctx.sessions, sessionId: id, initialDocId: null })
+            return h(CanvasSurface, { tr: tr, surface: 'main', standalone: true, key: id, sessions: ctx.sessions, sessionId: id, initialDocId: null })
           })
         })
 
