@@ -340,6 +340,42 @@ test('start/close schedule periodic ticks that stop cleanly', async () => {
   assert.equal(sent.length, count)
 })
 
+test('moving projects and deleting groups neither replay business notifications nor postpone quiet reminders', async t => {
+  const { mkdtemp, rm } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { createProjectStore } = await import('../src/project-store.js')
+  const root = await mkdtemp(join(tmpdir(), 'project-group-rule-'))
+  let store, auto
+  t.after(async () => {
+    try { await auto?.close() } finally {
+      store?.close()
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+  t.mock.timers.enable({ apis: ['Date'], now: T0 })
+  store = createProjectStore({ root })
+  const sent = []
+  auto = createProjectAutomation({ store, send: msg => { sent.push(msg.title); return { ok: true } } })
+  const create = record => store.dispatch({ op: 'create', record }).record
+  const p = create({ kind: 'project', title: 'P', meta: { lastEvent: 'ready' } })
+  for (const trigger of [{ type: 'event', event: 'ready' }, { type: 'silent', quietMinutes: 60 }]) {
+    create({ kind: 'rule', projectId: p.id, title: trigger.type, status: 'active',
+      meta: { trigger: { ...trigger, recordId: p.id }, action: { type: 'notify', to: 'local-test' } } })
+  }
+  await auto.tick(T0)
+  assert.deepEqual(sent, ['event'])
+  const { groups: [group], groupsVersion } = store.dispatch({ op: 'groupCreate', title: 'A', groupsVersion: 1 })
+  t.mock.timers.setTime(T0 + 600_000)
+  store.dispatch({ op: 'update', id: p.id, version: p.version, record: { groupId: group.id } })
+  await auto.tick(Date.now())
+  assert.deepEqual(sent, ['event'])
+  t.mock.timers.setTime(T0 + 1_200_000)
+  store.dispatch({ op: 'groupDelete', id: group.id, expectedProjectIds: [p.id], groupsVersion })
+  await auto.tick(T0 + 3_600_000)
+  assert.deepEqual(sent, ['event', 'silent'])
+})
+
 test('real project store: periodic report, notify, escalation and restart idempotency', async t => {
   const { mkdtemp, rm } = await import('node:fs/promises')
   const { tmpdir } = await import('node:os')

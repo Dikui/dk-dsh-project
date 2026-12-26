@@ -6,6 +6,9 @@
 
 - `src/project-runtime.js` 统一处理 `action: project` 和项目工具。工具固定为 agent，桥接请求视为 user，定时器使用 automation；不依赖请求体声明的角色。仅用于可信内部环境，不构成用户鉴权。
 - `src/project-store.js` 使用根目录的 `project-store.sqlite`，写入、追踪及请求去重在事务内完成。更新、流转与转化需携带最新 version。决策/变更审批与任务验收必须由人完成。旧画布数据仍由 `src/store.js` 管理。
+- 分组是独立的有序目录，不作为项目记录参与统计。`snapshot`、`search` 和 `project_query(kind=project)` 返回 `groups: [{id, title}]` 与 `groupsVersion`。`groupCreate`、`groupRename`、`groupReorder`、`groupDelete` 使用目录版本；移动项目通过 `update` 修改 `record.groupId`，使用项目版本。未分组没有实体 ID。
+- `groupDelete` 必须携带确认时的成员集合 `expectedProjectIds`（含归档，空组为 `[]`）。成员或目录变更报 `VERSION_CONFLICT`，必须重新确认。迁移目标为 `targetGroupId`（缺省或空串表示未分组）或 `newGroupTitle`。新建目标、迁移全部成员和删除源组在同一事务内完成，目录版本加一，受影响的项目各加一版。回执的 `movedProjects` 提供迁移项目的 `id`、`groupId`、`version`。
+- 单独改分组不修改业务 `updatedAt` 或 `meta.lastEvent`，不重发业务事件或推迟静默提醒。移组记录写入项目追踪，独立记录实际操作时间、原分组和新分组。项目表单对比编辑基线、草稿和最新记录，只提交差异和匹配的项目版本；不能跳过冲突检查覆盖新值。
 - `src/project-bot.js` 接收显式提交的消息；`src/project-automation.js` 负责规则执行及失败退避；`src/project-reports.js` 负责统计和会议行动项。报告按服务器本地日历统计。规则与项目绑定，跨项目报告用预览。
 
 ## 1. 模块分层与职责

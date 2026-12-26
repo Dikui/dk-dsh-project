@@ -62,7 +62,7 @@ test('createProjectStore validates root and survives persistence round trip', ()
   expectCode(() => createProjectStore({}), 'INVALID_ROOT')
   expectCode(() => createProjectStore({ root: 'relative/dir' }), 'INVALID_ROOT')
   withStore((store, root) => {
-    assert.deepEqual(store.dispatch({ op: 'snapshot' }), { records: [] })
+    assert.deepEqual(store.dispatch({ op: 'snapshot' }), { records: [], groups: [], groupsVersion: 1 })
     const p = project(store, '长沙交付项目')
     assert.match(p.id, /^[0-9a-f-]{36}$/)
     assert.equal(p.version, 1)
@@ -80,7 +80,7 @@ test('createProjectStore validates root and survives persistence round trip', ()
 
     const reopened = createProjectStore({ root })
     try {
-      assert.deepEqual(reopened.dispatch({ op: 'snapshot' }), { records })
+      assert.deepEqual(reopened.dispatch({ op: 'snapshot' }), { records, groups: [], groupsVersion: 1 })
     } finally {
       reopened.close()
     }

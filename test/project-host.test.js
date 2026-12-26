@@ -38,6 +38,67 @@ async function launch(root) {
   return {tools, skills, call, async close() { for (const fn of stops.splice(0).reverse()) await fn() }}
 }
 
+test('project listings are lossless JSON even without optional fields', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'project-list-'))
+  const app = await launch(root)
+  t.after(async () => { await app.close(); await rm(root, { recursive: true, force: true }) })
+  const { record } = await app.call({ op: 'create', record: { kind: 'project', title: '样品准备' } })
+  const page = await app.tools.project_query({ kind: 'project' })
+  assert.equal(page.records[0].id, record.id)
+  assert.deepEqual(page, JSON.parse(JSON.stringify(page)))
+})
+
+test('workbench and tools share the same ordered project groups and membership', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'project-directory-'))
+  const app = await launch(root)
+  t.after(async () => { await app.close(); await rm(root, { recursive: true, force: true }) })
+  const { project_query: query, project_write: write } = app.tools
+  const initial = await query({ kind: 'project' })
+  assert.deepEqual(initial.groups, [])
+  const first = await write({ op: 'groupCreate', title: '研发', groupsVersion: initial.groupsVersion, requestId: 'add-dev' })
+  const [dev] = first.groups
+  const second = await app.call({ op: 'groupCreate', title: '外联', groupsVersion: first.groupsVersion })
+  const outreach = second.groups.find(g => g.title === '外联')
+  const renamed = await write({ op: 'groupRename', id: dev.id, title: '产品', groupsVersion: second.groupsVersion })
+  const sorted = await write({ op: 'groupReorder', groupIds: [outreach.id, dev.id], groupsVersion: renamed.groupsVersion })
+  const { record } = await app.call({ op: 'create', record: { kind: 'project', title: '新展厅', groupId: dev.id } })
+  const page = await query({ kind: 'project', query: '展厅' })
+  assert.deepEqual(page.groups.map(g => g.title), ['外联', '产品'])
+  assert.equal(page.groupsVersion, sorted.groupsVersion)
+  assert.equal(page.records[0].groupId, dev.id)
+  await write({ op: 'update', id: record.id, version: record.version, record: { groupId: outreach.id } })
+  const current = await app.call({ op: 'snapshot', kind: 'project' })
+  assert.equal(current.records[0].groupId, outreach.id)
+  await write({ op: 'groupDelete', id: outreach.id, groupsVersion: current.groupsVersion, expectedProjectIds: [record.id] })
+  const result = await app.call({ op: 'snapshot', kind: 'project' })
+  assert.equal(result.records[0].id, record.id)
+  assert.equal(result.records[0].groupId ?? '', '')
+  assert.deepEqual(result.groups, [{ id: dev.id, title: '产品' }])
+})
+
+test('tools and workbench agree on transfer destinations and reject stale delete confirmations', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'project-transfer-'))
+  const app = await launch(root)
+  t.after(async () => { await app.close(); await rm(root, { recursive: true, force: true }) })
+  const { project_query: query, project_write: write } = app.tools
+  const { groups: [src] } = await write({ op: 'groupCreate', title: '交付', groupsVersion: 1 })
+  const { groups: [,dest], groupsVersion } = await write({ op: 'groupCreate', title: '运营', groupsVersion: 2 })
+  const request = { op: 'groupDelete', id: src.id, groupsVersion, expectedProjectIds: [], targetGroupId: dest.id }
+  const { record } = await app.call({ op: 'create', record: { kind: 'project', title: '展会', groupId: src.id } })
+  await app.call({ op: 'transition', id: record.id, version: record.version, status: 'archived' })
+  await assert.rejects(write(request), { code: 'VERSION_CONFLICT' })
+  const transfer = await write({ ...request, expectedProjectIds: [record.id] })
+  const current = await app.call({ op: 'snapshot', kind: 'project' })
+  assert.equal(current.records[0].groupId, dest.id)
+  assert.equal(current.records[0].status, 'archived')
+  const result = await app.call({ op: 'groupDelete', id: dest.id, groupsVersion: transfer.groupsVersion,
+    expectedProjectIds: [record.id], newGroupTitle: '设计' })
+  const page = await query({ kind: 'project' })
+  assert.equal(page.groups[0].title, '设计')
+  assert.equal(page.records[0].groupId, result.groups[0].id)
+  assert.equal(page.records[0].status, 'archived')
+})
+
 test('Tools ↔ workbench: supplier update, approval, cross-session query, report and restart', async t => {
   const root = await mkdtemp(join(tmpdir(),'project-integration-'))
   let app = await launch(root)

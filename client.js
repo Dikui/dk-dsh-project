@@ -160,6 +160,67 @@
       'ws.emptyDesc': '创建第一个项目，把事项、任务、联系人、跟进规则和报告都组织到这里。',
       'ws.create': '＋ 新建项目',
       'ws.live': '实时数据 · 与 DSH 主对话共享',
+      'projects.summary': '{active} 个进行中 · {archived} 个已归档 · {groups} 个分组',
+      'group.projectGroup': '分组',
+      'group.reselect': '所选分组已删除，请重新选择分组后保存。',
+      'group.missing': '已删除，请重新选择',
+      'group.ungrouped': '未分组',
+      'group.new': '新建分组',
+      'group.rename': '重命名',
+      'group.renameTitle': '重命名分组',
+      'group.delete': '删除分组',
+      'group.deleteTitle': '删除分组',
+      'group.deleteConfirm': '「{title}」共 {count} 个项目：进行中 {active} 个，已归档 {archived} 个。删除分组后，所有项目将移至下方所选位置，归档状态不变。',
+      'group.destination': '项目迁移至',
+      'group.titlePlaceholder': '分组名称',
+      'group.nameRequired': '请填写分组名称',
+      'merge.conflictTitle': '该项目已在别处更新，以下字段存在冲突，请逐项选择：',
+      'merge.base': '原值',
+      'merge.mine': '我的',
+      'merge.theirs': '对方',
+      'merge.keepMine': '保留我的',
+      'merge.useTheirs': '采用对方',
+      'merge.reenter': '重新填写',
+      'merge.reenterHint': '已恢复原值，可重新填写。保存时将使用表单中的值。',
+      'merge.saveAgain': '已选择冲突处理方式，尚未保存。请检查后再次点击“保存”。',
+      'merge.conflictNotice': '该项目已在别处更新，草稿已保留；请处理冲突后再保存。',
+      'merge.changedAgain': '该项目在你处理期间又更新了，已显示最新内容，请重新确认。',
+      'merge.retryLimit': '该项目在保存期间多次更新，草稿已保留，请确认最新内容后再保存。',
+      'group.nameTaken': '分组名称已被使用或保留，请换一个名称。',
+      'group.created': '分组已创建',
+      'group.renamed': '分组已重命名',
+      'group.deleted': '分组已删除，项目已保留',
+      'group.reordered': '分组顺序已更新',
+      'group.moved': '项目已移动',
+      'group.archived': '项目已归档',
+      'group.restored': '项目已恢复',
+      'group.archive': '归档',
+      'group.restore': '恢复',
+      'group.dragSort': '拖动调整分组顺序',
+      'group.dragProject': '拖动到其他分组',
+      'group.moveUp': '上移分组',
+      'group.moveDown': '下移分组',
+      'group.manage': '管理分组',
+      'group.directory': '项目目录',
+      'group.activeCount': '{count} 进行中',
+      'group.archivedCount': '{count} 已归档',
+      'group.collapse': '折叠分组',
+      'group.expand': '展开分组',
+      'group.archivedTitle': '已归档项目',
+      'group.archivedSummary': '归档项目保留原归属，可搜索、移动或恢复。',
+      'group.archiveCollapse': '折叠已归档项目',
+      'group.archiveExpand': '展开已归档项目',
+      'group.searchArchived': '搜索归档项目',
+      'group.filterOrigin': '按原分组筛选',
+      'group.allGroups': '全部原分组',
+      'group.originGroup': '原归属：{group}',
+      'group.archivedNoMatch': '没有符合条件的归档项目。',
+      'group.newIn': '在此分组新建项目',
+      'group.projectsEmpty': '这个分组还没有项目，可新建项目或把已有项目拖到这里。',
+      'group.noUngrouped': '暂无未分组项目，可将项目拖到这里移出分组。',
+      'group.emptyDesc': '项目可以不分组，也可以按分组整理；分组只影响项目列表和导航，不会限制项目功能。',
+      'group.conflict': '分组已在别处更新，已刷新为最新内容。',
+      'group.staleDialog': '分组已在别处更新。请关闭此弹窗，重新打开后再试。',
       'kind.project': '项目',
       'kind.contact': '联系人',
       'kind.milestone': '里程碑',
@@ -248,6 +309,7 @@
       'form.saving': '保存中…',
       'form.none': '无',
       'form.optional': '可选',
+      'form.titleRequired': '请填写标题。',
       'form.searchOwner': '搜索联系人…',
       'form.noOwner': '未指定',
       'tag.priority': '优先级',
@@ -554,6 +616,67 @@
       'ws.emptyDesc': 'Create your first project and organise its tasks, contacts, follow-up rules and reports here.',
       'ws.create': '＋ New project',
       'ws.live': 'Live data · shared with the main DSH chat',
+      'projects.summary': '{active} active · {archived} archived · {groups} groups',
+      'group.projectGroup': 'Group',
+      'group.reselect': 'The selected group was deleted. Choose another group before saving.',
+      'group.missing': 'Deleted — choose another group',
+      'group.ungrouped': 'Ungrouped',
+      'group.new': 'New group',
+      'group.rename': 'Rename',
+      'group.renameTitle': 'Rename group',
+      'group.delete': 'Delete group',
+      'group.deleteTitle': 'Delete group',
+      'group.deleteConfirm': '“{title}” has {count} projects: {active} active and {archived} archived. All will move to the selected destination and retain their status.',
+      'group.destination': 'Move projects to',
+      'group.titlePlaceholder': 'Group name',
+      'group.nameRequired': 'Enter a group name',
+      'merge.conflictTitle': 'This project was updated elsewhere. Resolve these conflicting fields:',
+      'merge.base': 'Original',
+      'merge.mine': 'Mine',
+      'merge.theirs': 'Theirs',
+      'merge.keepMine': 'Keep mine',
+      'merge.useTheirs': 'Use theirs',
+      'merge.reenter': 'Re-enter',
+      'merge.reenterHint': 'Original value restored. Edit it or save the value shown in the form.',
+      'merge.saveAgain': 'Your choices are not saved yet. Review the form and click Save again.',
+      'merge.conflictNotice': 'This project was updated elsewhere; your draft is kept. Resolve the conflicts before saving again.',
+      'merge.changedAgain': 'This project changed again while you were resolving it. The latest values are shown; please confirm again.',
+      'merge.retryLimit': 'This project changed several times while saving; your draft is kept. Review the latest values and save again.',
+      'group.nameTaken': 'This group name is in use or reserved. Choose another one.',
+      'group.created': 'Group created',
+      'group.renamed': 'Group renamed',
+      'group.deleted': 'Group deleted; projects retained',
+      'group.reordered': 'Group order updated',
+      'group.moved': 'Project moved',
+      'group.archived': 'Project archived',
+      'group.restored': 'Project restored',
+      'group.archive': 'Archive',
+      'group.restore': 'Restore',
+      'group.dragSort': 'Drag to reorder groups',
+      'group.dragProject': 'Drag to another group',
+      'group.moveUp': 'Move group up',
+      'group.moveDown': 'Move group down',
+      'group.manage': 'Manage groups',
+      'group.directory': 'Project directory',
+      'group.activeCount': '{count} active',
+      'group.archivedCount': '{count} archived',
+      'group.collapse': 'Collapse group',
+      'group.expand': 'Expand group',
+      'group.archivedTitle': 'Archived projects',
+      'group.archivedSummary': 'Archived projects keep their original group and can be searched, moved or restored.',
+      'group.archiveCollapse': 'Collapse archived projects',
+      'group.archiveExpand': 'Expand archived projects',
+      'group.searchArchived': 'Search archived projects',
+      'group.filterOrigin': 'Filter by original group',
+      'group.allGroups': 'All original groups',
+      'group.originGroup': 'Originally in {group}',
+      'group.archivedNoMatch': 'No archived projects match these filters.',
+      'group.newIn': 'New project in this group',
+      'group.projectsEmpty': 'No projects in this group yet. Create one or drag an existing project here.',
+      'group.noUngrouped': 'No ungrouped projects. Drag a project here to remove it from its group.',
+      'group.emptyDesc': 'Projects can stay ungrouped or be organised into groups; groups only affect the project list and navigation and never limit project features.',
+      'group.conflict': 'Groups changed elsewhere; refreshed to the latest state.',
+      'group.staleDialog': 'Groups changed elsewhere. Close this dialog and reopen it to try again.',
       'kind.project': 'Project',
       'kind.contact': 'Contact',
       'kind.milestone': 'Milestone',
@@ -642,6 +765,7 @@
       'form.saving': 'Saving…',
       'form.none': 'None',
       'form.optional': 'Optional',
+      'form.titleRequired': 'Enter a title.',
       'form.searchOwner': 'Search contacts…',
       'form.noOwner': 'Unassigned',
       'tag.priority': 'Priority',
@@ -896,18 +1020,57 @@
 
   // ---- Project RPC ---------------------------------------------------------
   // Every call goes through the existing bridge with action 'project'.
-  // snapshot/search return { records }, writes return { record }.
+  // Snapshots include the ordered directory and its version alongside the records.
   function projectCall(op, payload) {
     var input = Object.assign({ op: op }, payload || {})
     return callHost('project', input)
   }
 
   function projectSnapshot(filters) {
-    return projectCall('snapshot', filters || {}).then(function (r) { return (r && r.records) || [] })
+    return projectCall('snapshot', filters || {}).then(function (r) {
+      return {
+        records: (r && r.records) || [],
+        groups: normalizeGroups(r && r.groups),
+        groupsVersion: normalizeGroupsVersion(r && r.groupsVersion)
+      }
+    })
   }
 
   function projectSearch(query, extra) {
     return projectCall('search', Object.assign({ query: query }, extra || {})).then(function (r) { return (r && r.records) || [] })
+  }
+
+  function normalizeGroups(groups) {
+    return (Array.isArray(groups) ? groups : []).filter(isRecord).filter(function (g) { return typeof g.id === 'string' && g.id }).map(function (g) {
+      return { id: g.id, title: String(g.title || '') || g.id }
+    })
+  }
+
+  function normalizeGroupsVersion(version) {
+    return Number.isInteger(version) && version > 0 ? version : 1
+  }
+
+  // A project points at a group only while that group still exists; anything else is ungrouped.
+  function projectGroupId(project, groups) {
+    var gid = project && typeof project.groupId === 'string' ? project.groupId : ''
+    if (!gid) return ''
+    return (Array.isArray(groups) ? groups : []).some(function (g) { return g && g.id === gid }) ? gid : ''
+  }
+
+  function groupRequestId(op) {
+    return 'ui-' + String(op || 'group') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
+  }
+
+  // Index once for navigation and group cards, including orphaned legacy projects.
+  function projectsByGroup(projects, groups) {
+    var index = new Map([['', []]])
+    groups.forEach(function (g) { index.set(g.id, []) })
+    projects.forEach(function (p) { (index.get(p.groupId) || index.get('')).push(p) })
+    return index
+  }
+
+  function isGroupConflict(err) {
+    return !!(err && (err.code === 'VERSION_CONFLICT' || err.code === 'GROUP_VERSION_CONFLICT' || /^分组(版本冲突|成员已变化)/.test(err.message || '')))
   }
 
   // Records arrive sorted by created_at; keep helpers defensive.
@@ -937,6 +1100,7 @@
   function dateOnly(iso) {
     if (!iso) return ''
     var s = String(iso)
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s
     var d = Date.parse(s)
     if (!Number.isFinite(d)) return s.slice(0, 10)
     var dt = new Date(d)
@@ -961,7 +1125,7 @@
   function isoFromInput(value, endOfDay) {
     var v = String(value || '').trim()
     if (!v) return null
-    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return endOfDay ? v + 'T23:59:59' : v
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return endOfDay ? new Date(v + 'T23:59:59').toISOString() : v
     return v
   }
   function relativeTime(iso) {
@@ -981,6 +1145,30 @@
     return fmtDate(iso)
   }
   function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] }) }
+
+  // Per-device collapse preferences; storage being unavailable or corrupt must never break a view.
+  var NAV_COLLAPSE_KEY = 'dk-dsh-project.nav-collapsed.v1'
+  var PAGE_COLLAPSE_KEY = 'dk-dsh-project.page-collapsed.v1'
+  function readCollapsePrefs(key) {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return {}
+      var raw = window.localStorage.getItem(key)
+      if (!raw) return {}
+      var parsed = JSON.parse(raw)
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+      var out = {}
+      Object.keys(parsed).forEach(function (name) {
+        if (parsed[name] === true || parsed[name] === false) out[name] = parsed[name]
+      })
+      return out
+    } catch (_) { return {} }
+  }
+  function writeCollapsePrefs(key, value) {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return
+      window.localStorage.setItem(key, JSON.stringify(value))
+    } catch (_) {}
+  }
 
   // ---- Record lookup helpers ----------------------------------------------
   function recordsByKind(records, kind) { return asArray(records).filter(function (r) { return r && r.kind === kind }) }
@@ -1148,6 +1336,9 @@
     '.dkw-nav-item .dkw-nav-ico{width:16px;text-align:center;font-size:13px;flex:none}',
     '.dkw-nav-item .dkw-count{margin-left:auto;font-size:11px;color:var(--wb-muted);background:var(--wb-base);border-radius:8px;padding:0 6px;min-width:20px;text-align:center}',
     '.dkw-proj-dot{width:8px;height:8px;border-radius:3px;flex:none;background:var(--wb-accent)}',
+    '.dkw-nav-projects{display:flex;flex-direction:column;gap:1px}',
+    '.dkw-main>header.dkw-top{position:relative}',
+    '.dkw-dir-wrap{display:none;min-width:0}',
     '.dkw-main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}',
     '.dkw-top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--wb-edge);flex:none;flex-wrap:wrap}',
     '.dkw-top h1{margin:0;font-size:15px;font-weight:700}',
@@ -1156,7 +1347,7 @@
     '.dkw-page{flex:1;min-height:0;overflow:auto;padding:14px 16px 24px}',
     '.dkw-page-narrow{max-width:1100px;width:100%;margin:0 auto}',
     '.dkw-grid{display:grid;gap:12px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}',
-    '@media (max-width:980px){.dkw-grid{grid-template-columns:1fr}.dkw-nav{width:64px;padding:10px 6px}.dkw-nav-item{justify-content:center;padding:9px 4px}.dkw-nav-item span.dkw-nav-label,.dkw-nav-cap,.dkw-brand span,.dkw-nav-item .dkw-count,.dkw-nav-item .dkw-proj-label{display:none}}',
+    '@media (max-width:980px){.dkw-grid{grid-template-columns:1fr}.dkw-nav{width:64px;padding:10px 6px}.dkw-nav .dkw-nav-item{justify-content:center;padding:9px 4px}.dkw-nav .dkw-nav-item span.dkw-nav-label,.dkw-nav .dkw-nav-cap,.dkw-nav .dkw-brand span,.dkw-nav .dkw-nav-item .dkw-count,.dkw-nav .dkw-proj-label{display:none}.dkw-nav .dkw-nav-projects{display:none}.dkw-dir-wrap{display:block;flex:none}}',
     '@media (max-width:720px){.dkw-top{padding:8px 10px}.dkw-page{padding:10px}.dkw-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}',
     '.dkw-card{border:1px solid var(--wb-edge);background:var(--wb-panel);border-radius:12px;padding:12px}',
     '.dkw-card h2{margin:0 0 8px;font-size:12.5px;font-weight:650;color:var(--wb-muted);letter-spacing:.02em;display:flex;align-items:center;gap:6px}',
@@ -1281,7 +1472,68 @@
     '.dkw-table td{padding:7px 8px;border-bottom:1px solid color-mix(in srgb,var(--wb-edge) 55%,transparent);vertical-align:top}',
     '.dkw-table tr:hover td{background:var(--wb-base)}',
     '.dkw-scroll-x{overflow-x:auto}',
-    '.dkw-modal .dkw-scroll-x,.dkw-page .dkw-scroll-x{max-width:100%}'
+    '.dkw-modal .dkw-scroll-x,.dkw-page .dkw-scroll-x{max-width:100%}',
+    '.dkw-banner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border:1px solid var(--wb-edge);border-radius:9px;background:var(--wb-panel);font-size:12px;line-height:1.5}',
+    '.dkw-banner-err{border-color:color-mix(in srgb,var(--wb-red) 45%,transparent);color:var(--wb-red)}',
+    '.dkw-banner-info{color:var(--wb-muted)}',
+    '.dkw-error-banner{margin:8px 16px 0;flex:none}',
+    '.dkw-nav-cap-row{display:flex;align-items:center;gap:6px}',
+    '.dkw-nav-link{border:0;background:none;color:var(--wb-accent);font-size:11px;cursor:pointer;padding:0;text-align:left}',
+    '.dkw-nav-group{display:flex;flex-direction:column;gap:1px}',
+    '.dkw-nav-group-head{display:flex;align-items:center;gap:5px;width:100%;padding:5px 6px;border:0;background:none;color:var(--wb-muted);font-size:11.5px;text-align:left;cursor:pointer;border-radius:6px}',
+    '.dkw-nav-group-head:hover{background:var(--wb-base);color:var(--wb-ink)}',
+    '.dkw-nav-caret{width:12px;flex:none;font-size:10px;text-align:center}',
+    '.dkw-nav-group-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;font-weight:600}',
+    '.dkw-nav-group-head .dkw-count{flex:none;font-size:10.5px;color:var(--wb-muted);background:var(--wb-base);border-radius:8px;padding:0 5px;min-width:18px;text-align:center}',
+    '.dkw-nav-group-children{display:flex;flex-direction:column;gap:1px}',
+    '.dkw-nav-group-children.is-collapsed{display:none}',
+    '.dkw-nav-group-children .dkw-nav-item{padding-left:20px}',
+    '.dkw-nav-group-empty{font-size:11px;color:var(--wb-muted);padding:3px 8px 5px 20px;opacity:.8}',
+    '.dkw-nav-empty{padding:4px 8px;font-size:11.5px;line-height:1.55;color:var(--wb-muted);display:flex;flex-direction:column;gap:4px}',
+    '.dkw-dir-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--wb-edge);border-radius:8px;background:var(--wb-base);color:var(--wb-ink);font-size:12px;cursor:pointer;white-space:nowrap}',
+    '.dkw-dir-btn:hover,.dkw-dir-btn[aria-expanded=true]{border-color:var(--wb-accent);color:var(--wb-accent)}',
+    '.dkw-dir-btn b{font-size:10px;font-weight:400}',
+    '.dkw-dir-pop{position:absolute;left:9px;top:calc(100% + 4px);z-index:1201;display:flex;flex-direction:column;gap:2px;width:min(286px,calc(100% - 18px));max-height:min(65vh,540px);overflow:auto;padding:10px;border:1px solid var(--wb-edge);border-radius:12px;background:var(--wb-panel);box-shadow:0 18px 44px rgba(0,0,0,.35)}',
+    '.dkw-dir-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}',
+    '.dkw-dir-head strong{font-size:12px;color:var(--wb-muted);font-weight:600}',
+    '.dkw-dir-mask{position:fixed;inset:0;z-index:1200;background:transparent}',
+    '.dkw-archive-card{padding:10px 12px}',
+    '.dkw-group-body.is-collapsed,.dkw-archive-body.is-collapsed{display:none}',
+    '.dkw-archive-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}',
+    '.dkw-archive-tools .dkw-input{flex:1 1 150px;min-width:110px}',
+    '.dkw-archive-tools .dkw-select{width:auto;max-width:160px}',
+    '.dkw-archive-origin{color:var(--wb-muted)}',
+    '.dkw-group-card{padding:10px 12px}',
+    '.dkw-group-ungrouped{border-style:dashed}',
+    '.dkw-group-card.dkw-drop,.dkw-group-ungrouped.dkw-drop{border-color:var(--wb-accent);border-style:solid;background:color-mix(in srgb,var(--wb-accent) 7%,var(--wb-panel));box-shadow:0 0 0 1px var(--wb-accent)}',
+    '.dkw-group-card.dkw-insert-before{box-shadow:0 -3px 0 var(--wb-accent)}',
+    '.dkw-group-card.dkw-insert-after{box-shadow:0 3px 0 var(--wb-accent)}',
+    '.dkw-group-card.dkw-dragging{opacity:.55}',
+    '.dkw-group-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid var(--wb-edge);margin-bottom:4px}',
+    '.dkw-group-title{display:flex;align-items:center;gap:7px;min-width:0}',
+    '.dkw-group-title strong{font-size:13px;overflow-wrap:anywhere}',
+    '.dkw-group-title .dkw-count{font-size:11px;color:var(--wb-muted);background:var(--wb-base);border-radius:8px;padding:0 6px;min-width:20px;text-align:center}',
+    '.dkw-group-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}',
+    '.dkw-group-body{display:flex;flex-direction:column;gap:1px}',
+    '.dkw-group-empty{font-size:11.5px;color:var(--wb-muted);padding:8px 6px;line-height:1.5}',
+    '.dkw-dot-muted{background:var(--wb-muted);opacity:.55}',
+    '.dkw-drag-handle{display:inline-flex;align-items:center;justify-content:center;width:18px;height:24px;flex:none;border-radius:5px;color:var(--wb-muted);cursor:grab;user-select:none;font-size:12px;letter-spacing:-2px}',
+    '.dkw-drag-handle:hover{background:var(--wb-base);color:var(--wb-ink)}',
+    '.dkw-drag-handle:active{cursor:grabbing}',
+    '.dkw-proj-managed{padding:2px 0;gap:6px;align-items:center;cursor:default}',
+    '.dkw-proj-managed:hover{background:none;border-color:transparent}',
+    '.dkw-proj-managed.dkw-dragging{opacity:.5}',
+    '.dkw-proj-open{display:flex;align-items:center;gap:8px;flex:1;min-width:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;padding:6px 5px;border-radius:8px}',
+    '.dkw-proj-open:hover{background:var(--wb-base)}',
+    '.dkw-proj-progress{width:72px;flex:none}',
+    '.dkw-proj-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}',
+    '.dkw-proj-actions .dkw-select{width:auto;max-width:140px}',
+    '.dkw-merge-conflict{margin-top:4px;padding:10px 12px;border:1px solid var(--wb-amber);border-radius:8px;background:var(--wb-base);display:flex;flex-direction:column;gap:8px}',
+    '.dkw-merge-title{font-size:12.5px;font-weight:600;color:var(--wb-ink)}',
+    '.dkw-merge-row{display:flex;flex-direction:column;gap:4px;padding-top:8px;border-top:1px solid var(--wb-edge)}',
+    '.dkw-merge-values{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--wb-muted);overflow-wrap:anywhere}',
+    '.dkw-group-modal-count{font-size:12px;color:var(--wb-muted)}',
+    '@container(max-width:620px){.dkw-group-head{align-items:flex-start}.dkw-group-actions{width:100%;justify-content:flex-start}.dkw-proj-managed{flex-wrap:wrap;align-items:flex-start}.dkw-proj-open{flex-basis:calc(100% - 30px)}.dkw-proj-actions{width:100%;justify-content:flex-start;padding-left:24px}.dkw-proj-actions .dkw-select{max-width:190px;flex:1}}'
   ].join('\n')
 
   function Asset(path) {
@@ -1314,6 +1566,7 @@
       placeholder: props.placeholder || '',
       disabled: props.disabled,
       maxLength: props.maxLength,
+      'aria-label': props.ariaLabel,
       list: props.list,
       autoFocus: props.autoFocus,
       onChange: function (e) { props.onChange && props.onChange(e.target.value) }
@@ -1336,6 +1589,7 @@
     opts.forEach(function (o) { var k = String(o.value); dupCount[k] = (dupCount[k] || 0) + 1 })
     return h('select', {
       className: 'dkw-select' + (props.small ? ' dkw-select-sm' : ''),
+      'aria-label': props.ariaLabel,
       value: props.value == null ? '' : String(props.value),
       disabled: props.disabled,
       onChange: function (e) { props.onChange && props.onChange(e.target.value) }
@@ -1358,16 +1612,39 @@
 
   // Modal dialog: closes on mask click / Escape.
   function Modal(props) {
+    var modalRef = useRef(null)
+    useEffect(function () {
+      if (!props.focusCancel) return
+      var node = modalRef.current
+      var previous = document.activeElement
+      node.querySelector('[data-cancel]').focus()
+      function containTab(e) {
+        if (e.key !== 'Tab') return
+        var buttons = node.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled)')
+        if (!buttons.length) return
+        var first = buttons[0], last = buttons[buttons.length - 1]
+        if (!node.contains(document.activeElement) || document.activeElement === (e.shiftKey ? first : last)) {
+          e.preventDefault()
+          ;(e.shiftKey ? last : first).focus()
+        }
+      }
+      document.addEventListener('keydown', containTab)
+      return function () {
+        document.removeEventListener('keydown', containTab)
+        if (previous && previous.isConnected) previous.focus()
+        else if (props.returnFocus && props.returnFocus.current) props.returnFocus.current.focus()
+      }
+    }, [props.focusCancel])
     useEffect(function () {
       function onKey(e) { if (e.key === 'Escape' && props.onClose) props.onClose() }
       document.addEventListener('keydown', onKey)
       return function () { document.removeEventListener('keydown', onKey) }
     }, [props.onClose])
     return h('div', { className: 'dkw-modal-mask', onMouseDown: function (e) { if (e.target === e.currentTarget && props.onClose) props.onClose() } },
-      h('div', { className: 'dkw-modal' + (props.wide ? ' dkw-modal-wide' : ''), role: 'dialog', 'aria-modal': true },
+      h('div', { ref: modalRef, className: 'dkw-modal' + (props.wide ? ' dkw-modal-wide' : ''), role: 'dialog', 'aria-modal': true, 'aria-label': props.title },
         h('div', { className: 'dkw-modal-head' },
           h('h3', null, props.title),
-          h('button', { type: 'button', className: 'dkw-icon-btn', 'aria-label': tr('common.close'), onClick: props.onClose }, '×')),
+          h('button', { type: 'button', className: 'dkw-icon-btn', 'aria-label': tr('common.close'), disabled: !props.onClose, onClick: props.onClose }, '×')),
         props.children))
   }
 
@@ -1428,7 +1705,7 @@
 
     // ---- tiny store shared by the workbench and the canvas surface ----------
     function createWorkbenchStore() {
-      var state = { records: [], loaded: false, loading: false, error: null, view: { name: 'dashboard' }, projectId: null, open: null, search: '', searchResults: null, query: '', toast: null }
+      var state = { records: [], groups: [], groupsVersion: 1, loaded: false, loading: false, error: null, view: { name: 'dashboard' }, projectId: null, open: null, search: '', searchResults: null, query: '', toast: null }
       var listeners = new Set()
       function emit() { listeners.forEach(function (fn) { try { fn() } catch (_) {} }) }
       return {
@@ -1439,13 +1716,20 @@
     }
 
     function createApi(store) {
+      var latestRefresh = 0
       async function refresh() {
+        var ticket = ++latestRefresh
         store.set({ loading: true, error: null })
         try {
-          var records = await projectSnapshot()
-          store.set({ records: records, loaded: true, loading: false, error: null })
-          return records
+          var snap = await projectSnapshot()
+          if (ticket !== latestRefresh) return store.get().records
+          store.set({
+            records: snap.records, groups: snap.groups, groupsVersion: snap.groupsVersion,
+            loaded: true, loading: false, error: null
+          })
+          return snap.records
         } catch (err) {
+          if (ticket !== latestRefresh) return store.get().records
           store.set({ loading: false, error: err && err.message || String(err) })
           throw err
         }
@@ -1457,8 +1741,62 @@
         } catch (err) {
           // Optimistic refresh on conflict: message says "期望 N，当前 M".
           if (err && (err.code === 'VERSION_CONFLICT' || /版本/.test(err.message || ''))) {
-            toast(tr('common.conflict'))
-            await refresh().catch(function () {})
+            await refresh().then(function () { toast(tr('common.conflict')) }, function () { toast(tr('error.load')) })
+            err.notified = true
+          }
+          throw err
+        }
+      }
+      // The write is committed before the follow-up snapshot. Do not invite a second
+      // create on a failed reload; the workbench keeps a separate stale-data banner.
+      async function writeRecord(op, payload) {
+        var result = await mutate(op, payload)
+        var saved = result && result.record
+        if (saved) {
+          var records = store.get().records.slice()
+          var index = records.findIndex(function (r) { return r.id === saved.id })
+          if (index < 0) records.push(saved)
+          else if (records[index].version <= saved.version) records[index] = saved
+          store.set({ records: records })
+        }
+        await refresh().catch(function () { /* refresh stored the error for retry */ })
+        return saved
+      }
+      async function groupMutate(op, payload, expectedGroupsVersion) {
+        var body = Object.assign({}, payload || {}, {
+          groupsVersion: expectedGroupsVersion === undefined
+            ? normalizeGroupsVersion(store.get().groupsVersion)
+            : normalizeGroupsVersion(expectedGroupsVersion),
+          requestId: groupRequestId(op)
+        })
+        try {
+          var res = await projectCall(op, body)
+          try {
+            await refresh()
+          } catch (_) {
+            // The write already succeeded; use its response so local state is not stale.
+            if (res && Array.isArray(res.groups) && res.groupsVersion >= store.get().groupsVersion) {
+              var changes = new Map(asArray(res.movedProjects).map(function (p) { return [p.id, p] }))
+              store.set({
+                records: store.get().records.map(function (record) {
+                  var moved = changes.get(record.id)
+                  if (!moved || moved.version <= record.version) return record
+                  // An intermediate write may contain unseen edits. Keep the stale
+                  // version in that case so the next update cannot overwrite them.
+                  return Object.assign({}, record, { groupId: moved.groupId,
+                    version: moved.version === record.version + 1 ? moved.version : record.version })
+                }),
+                groups: normalizeGroups(res.groups),
+                groupsVersion: normalizeGroupsVersion(res.groupsVersion),
+                loading: false
+              })
+            }
+          }
+          return res
+        } catch (err) {
+          if (isGroupConflict(err)) {
+            await refresh().then(function () { toast(tr('group.conflict')) }, function () { toast(tr('error.load')) })
+            err.notified = true
           }
           throw err
         }
@@ -1467,34 +1805,27 @@
       function setView(view, projectId) {
         store.set({ view: view, projectId: projectId === undefined ? store.get().projectId : projectId })
       }
-      return {
+      var api = {
         store: store, refresh: refresh, mutate: mutate, find: find, setView: setView,
         async create(kind, record) {
           var payload = Object.assign({ kind: kind }, record || {})
           if (kind === 'project' || kind === 'contact' || kind === 'inbox') delete payload.projectId
-          var res = await mutate('create', { record: payload })
-          await refresh()
-          return res && res.record
+          return writeRecord('create', { record: payload })
         },
-        async update(record, patch) {
-          // core's update replaces the whole meta object; merge before sending.
+        async update(record, patch, options) {
+          // Partial callers (e.g. Canvas links) need a merge. The project form
+          // has already merged the full metadata, including intentional removals.
           var body = Object.assign({}, patch)
-          if (patch && patch.meta !== undefined) body.meta = Object.assign({}, metaOf(record), patch.meta)
+          if (patch && patch.meta !== undefined && !(options && options.replaceMeta)) body.meta = Object.assign({}, metaOf(record), patch.meta)
           // Never send status through update for stateful kinds.
           if (body.status !== undefined && STATUSES[record.kind] && body.status !== record.status) delete body.status
-          var res = await mutate('update', { id: record.id, version: record.version, record: body })
-          await refresh()
-          return res && res.record
+          return writeRecord('update', { id: record.id, version: record.version, record: body })
         },
         async transition(record, status) {
-          var res = await mutate('transition', { id: record.id, version: record.version, status: status })
-          await refresh()
-          return res && res.record
+          return writeRecord('transition', { id: record.id, version: record.version, status: status })
         },
         async convert(record, kind, projectId, extraRecord) {
-          var res = await mutate('convert', { id: record.id, version: record.version, kind: kind, projectId: projectId, record: extraRecord || {} })
-          await refresh()
-          return res && res.record
+          return writeRecord('convert', { id: record.id, version: record.version, kind: kind, projectId: projectId, record: extraRecord || {} })
         },
         async remove(record) {
           // The host contract has no delete op; archive/close instead when supported.
@@ -1507,8 +1838,30 @@
           var records = await projectSearch(query)
           store.set({ searchResults: records, query: query })
           return records
+        },
+        async groupCreate(title) {
+          return groupMutate('groupCreate', { title: title })
+        },
+        async groupRename(id, title, groupsVersion) {
+          return groupMutate('groupRename', { id: id, title: title }, groupsVersion)
+        },
+        async groupDelete(id, groupsVersion, options) {
+          var expected = options && options.expectedProjectIds || store.get().records.filter(function (p) {
+            return p.kind === 'project' && p.groupId === id
+          }).map(function (p) { return p.id })
+          var body = { id: id, expectedProjectIds: expected }
+          if (options && options.targetGroupId) body.targetGroupId = options.targetGroupId
+          if (options && options.newGroupTitle) body.newGroupTitle = options.newGroupTitle
+          return groupMutate('groupDelete', body, groupsVersion)
+        },
+        async groupReorder(groupIds, groupsVersion) {
+          return groupMutate('groupReorder', { groupIds: groupIds }, groupsVersion)
         }
       }
+      api.moveProject = async function (record, groupId) {
+        return api.update(record, { groupId: groupId || '' })
+      }
+      return api
     }
 
     // Resolve the owner avatars etc.; records may arrive out of order.
@@ -1548,20 +1901,189 @@
         props.trailing)
     }
 
+    // ---- Project edit merge ------------------------------------------------
+    // Project edits merge field by field against the store's latest record. Base is the
+    // snapshot the form opened with, mine is the current draft, latest is the refreshed
+    // store record. Only fields actually changed in the draft are ever sent.
+    var MAX_PROJECT_MERGE_RETRIES = 2
+    var PROJECT_MERGE_FIELD_KEYS = ['title', 'detail', 'ownerId', 'due', 'members', 'groupId']
+
+    function stableMergeString(value) {
+      if (value === undefined) return 'u'
+      if (value === null) return 'n'
+      if (Array.isArray(value)) return '[' + value.map(stableMergeString).join(',') + ']'
+      if (typeof value === 'object') {
+        return '{' + Object.keys(value).filter(function (k) { return value[k] !== undefined }).sort().map(function (k) {
+          return JSON.stringify(k) + ':' + stableMergeString(value[k])
+        }).join(',') + '}'
+      }
+      return typeof value + ':' + JSON.stringify(value)
+    }
+
+    function sameMergeValue(a, b) { return stableMergeString(a) === stableMergeString(b) }
+
+    function normalizeProjectMeta(meta) {
+      var out = {}
+      var src = isRecord(meta) ? meta : {}
+      Object.keys(src).forEach(function (k) {
+        if (src[k] === undefined) return
+        if (k === 'priority' && src[k] === '') return
+        if (k === 'tags' && Array.isArray(src[k]) && src[k].length === 0) return
+        out[k] = Array.isArray(src[k]) ? src[k].slice() : src[k]
+      })
+      return out
+    }
+
+    function projectDraftFromForm(form, groupId) {
+      return {
+        title: String(form.title || '').trim(),
+        detail: String(form.detail || '').trim() || null,
+        ownerId: form.ownerId || null,
+        due: form.due || null,
+        meta: normalizeProjectMeta(form.meta),
+        members: asArray(form.members).slice(),
+        groupId: groupId || ''
+      }
+    }
+
+    function projectDraftFromRecord(rec, groups, rawGroupId) {
+      var form = formFromRecord(rec)
+      return projectDraftFromForm(form, rawGroupId ? (rec.groupId || '') : projectGroupId(rec, groups))
+    }
+
+    function mergeProjectEdit(base, mine, latest, resolved, latestVersion) {
+      resolved = resolved || {}
+      var patch = {}
+      var conflicts = []
+      function shouldWrite(key, original, draft, current) {
+        var choice = resolved[key]
+        // Adopting their value discards our edit. Only subsequent local changes
+        // relative to that value can turn it back into a write.
+        if (choice && choice.action === 'theirs') {
+          original = choice.theirs
+          choice = null
+        }
+        if (sameMergeValue(draft, current)) return false
+        if (!choice && sameMergeValue(draft, original)) return false
+        if (choice ? choice.version === latestVersion && sameMergeValue(choice.theirs, current)
+                   : sameMergeValue(current, original)) return true
+        conflicts.push({ key: key, base: original, mine: draft, theirs: current, version: latestVersion })
+        return false
+      }
+
+      PROJECT_MERGE_FIELD_KEYS.forEach(function (key) {
+        if (shouldWrite(key, base[key], mine[key], latest[key])) patch[key] = mine[key]
+      })
+      var metaKeys = new Set(Object.keys(base.meta).concat(Object.keys(mine.meta), Object.keys(latest.meta)))
+      Object.keys(resolved).forEach(function (key) { if (key.startsWith('meta.')) metaKeys.add(key.slice(5)) })
+      metaKeys.forEach(function (k) {
+        if (!shouldWrite('meta.' + k, base.meta[k], mine.meta[k], latest.meta[k])) return
+        if (!patch.meta) patch.meta = Object.assign({}, latest.meta)
+        if (mine.meta[k] === undefined) delete patch.meta[k]
+        else patch.meta[k] = mine.meta[k]
+      })
+      return { patch: patch, conflicts: conflicts }
+    }
+
+    function projectFieldLabel(key) {
+      var labels = { title: 'field.title', detail: 'field.detail', ownerId: 'field.owner', due: 'field.due', members: 'space.members', groupId: 'group.projectGroup' }
+      if (labels[key]) return tr(labels[key])
+      if (key.indexOf('meta.') === 0) {
+        var mk = key.slice(5)
+        var metaLabels = { priority: 'field.priority', tags: 'field.tags', code: 'project.code', projectKind: 'project.kind', location: 'project.location', hiddenModules: 'nav.custom' }
+        return metaLabels[mk] ? tr(metaLabels[mk]) : mk
+      }
+      return key
+    }
+
+    function formatMergeValue(key, value, records, groups) {
+      if (key === 'groupId') {
+        if (!value) return tr('group.ungrouped')
+        var group = groups.find(function (g) { return g.id === value })
+        return group ? group.title : String(value)
+      }
+      if (key === 'ownerId' || key === 'members') {
+        var ids = key === 'members' ? asArray(value) : (value ? [value] : [])
+        if (!ids.length) return tr('form.none')
+        return ids.map(function (id) {
+          var contact = records.find(function (r) { return r && r.id === id })
+          return contact ? (contact.title || id) : id
+        }).join(', ')
+      }
+      if (value === undefined || value === null || value === '') return tr('form.none')
+      if (key === 'due') {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+        var instant = new Date(value)
+        if (!Number.isFinite(instant.getTime())) return String(value)
+        var seconds = String(instant.getSeconds()).padStart(2, '0')
+        var fraction = instant.getMilliseconds() ? '.' + String(instant.getMilliseconds()).padStart(3, '0') : ''
+        return fmtTime(value) + ':' + seconds + fraction
+      }
+      if (key === 'meta.projectKind') return tr('project.kind.' + value)
+      if (key === 'meta.hiddenModules') return asArray(value).map(kindLabel).join(', ')
+      if (Array.isArray(value)) return value.map(function (v) { return typeof v === 'object' ? JSON.stringify(v) : String(v) }).join(', ')
+      if (typeof value === 'object') return JSON.stringify(value)
+      return String(value)
+    }
+
+    function isProjectMergeConflict(error) {
+      if (!error) return false
+      var code = error.code || ''
+      if (code === 'VERSION_CONFLICT' || code === 'GROUP_VERSION_CONFLICT') return true
+      return /版本/.test(String(error.message || ''))
+    }
+
     // A form modal for creating / editing a record. Kinds decide the visible fields.
     function RecordForm(props) {
       var records = props.records
       var editing = props.editing || null
+      var groups = normalizeGroups(props.groups)
       var [kind, setKind] = useState(props.kind || (editing && editing.kind) || 'task')
       var [projectId, setProjectId] = useState(props.defaultProjectId || (editing && editing.projectId) || '')
+      var initialGroupId = editing ? editing.groupId || '' : ''
+      if (!editing && typeof props.defaultGroupId === 'string' && groups.some(function (g) { return g.id === props.defaultGroupId })) initialGroupId = props.defaultGroupId
+      var [groupId, setGroupId] = useState(initialGroupId)
       var [form, setForm] = useState(function () { return formFromRecord(editing, props.defaultProjectId, props.defaultParentId) })
       var setMeta = setMetaFactory(setForm)
-      var defaultDeps = props.defaultParentId && editing ? null : null
       var [busy, setBusy] = useState(false)
       var [err, setErr] = useState('')
+      var [conflicts, setConflicts] = useState([])
+      var [resolved, setResolved] = useState({})
+      var conflictPanel = useRef(null)
+      useEffect(function () {
+        if (conflicts.length && !busy && conflictPanel.current) {
+          conflictPanel.current.focus({ preventScroll: true })
+          conflictPanel.current.scrollIntoView({ block: 'nearest' })
+        }
+      }, [conflicts, busy])
       var activeKind = editing ? editing.kind : kind
+      // An untouched group follows a migration. An explicit destination must never
+      // be silently dropped or replaced when another editor deletes that group.
+      var groupChoice = resolved.groupId
+      var followsGroup = activeKind === 'project' && editing && (groupChoice ? groupChoice.action === 'theirs' && groupId === groupChoice.theirs : groupId === initialGroupId)
+      function missingDestination(directory) {
+        return activeKind === 'project' && !followsGroup && !!groupId && !directory.some(function (g) { return g.id === groupId })
+      }
+      var needsGroup = missingDestination(groups)
+      var effectiveGroupId = followsGroup ? projectGroupId(props.api.find(editing.id) || editing, groups) : groupId
+      function selectGroup(nextId) {
+        // A live move may have changed the picker since the editor opened.
+        // Compare a new choice to the group the editor actually saw.
+        if (followsGroup && effectiveGroupId !== groupId) {
+          setResolved(function (r) {
+            return Object.assign({}, r, { groupId: { action: 'theirs', theirs: effectiveGroupId } })
+          })
+        }
+        setGroupId(nextId)
+      }
 
       function setField(key, value) { setForm(function (f) { return Object.assign({}, f, { [key]: value }) }) }
+      function selectDue(day) {
+        // Returning to the displayed day undoes the edit, including after adopting
+        // another editor's precise timestamp. Only a new day gets an end-of-day time.
+        var anchor = resolved.due?.action === 'theirs' ? resolved.due.theirs : editing?.due
+        setField('due', day && day === dateOnly(anchor) ? anchor : isoFromInput(day, true))
+      }
 
       // Changing the create kind resets kind-specific meta fields.
       function changeKind(next) {
@@ -1569,14 +2091,103 @@
         setForm(function (f) { return Object.assign({}, f, { kind: next, status: DEFAULT_STATUS[next] || 'open', meta: {} }) })
       }
 
+      // Apply a resolved field value to whatever control the draft uses for it.
+      function applyMergeField(key, value) {
+        if (key === 'groupId') { setGroupId(typeof value === 'string' ? value : ''); return }
+        if (key.indexOf('meta.') === 0) {
+          var mk = key.slice(5)
+          setForm(function (f) {
+            var nextMeta = Object.assign({}, f.meta || {})
+            if (value === undefined) delete nextMeta[mk]
+            else nextMeta[mk] = Array.isArray(value) ? value.slice() : value
+            return Object.assign({}, f, { meta: nextMeta })
+          })
+          return
+        }
+        if (key === 'members') {
+          setForm(function (f) { return Object.assign({}, f, { members: asArray(value).slice() }) })
+          return
+        }
+        setForm(function (f) {
+          var patch = {}
+          patch[key] = value == null ? '' : value
+          return Object.assign({}, f, patch)
+        })
+      }
+
+      // "保留我的" and "重新填写" both pin the field to the latest version the user
+      // just saw; if latest moves again the pin is stale and the field conflicts again.
+      function resolveMergeConflict(conflict, action) {
+        var key = conflict.key
+        if (action === 'theirs') applyMergeField(key, conflict.theirs)
+        if (action === 'reenter') applyMergeField(key, conflict.base)
+        setResolved(function (r) {
+          var next = Object.assign({}, r)
+          next[key] = { action: action, version: conflict.version, theirs: conflict.theirs }
+          return next
+        })
+        setConflicts(function (list) { return (list || []).filter(function (c) { return c.key !== key }) })
+        setErr('')
+      }
+
+      // Project edits never send untouched fields. They merge the draft against the
+      // refreshed store record, and on a version conflict refresh, re-merge and retry
+      // a bounded number of times before asking the user to confirm.
+      async function submitProjectEdit() {
+        function mergeGroupsNow() {
+          var s = props.api && props.api.store && typeof props.api.store.get === 'function' ? props.api.store.get() : null
+          return normalizeGroups(s && s.groups || props.groups)
+        }
+        var draft = projectDraftFromForm(form, groupId)
+        var base = projectDraftFromRecord(editing, [], true)
+        var latest = props.api.find(editing.id) || editing
+        var retries = 0
+        while (true) {
+          var mergeGroups = mergeGroupsNow()
+          if (missingDestination(mergeGroups)) return
+          var merged = mergeProjectEdit(base, draft, projectDraftFromRecord(latest, mergeGroups, false), resolved, latest.version)
+          if (merged.conflicts.length) {
+            setConflicts(merged.conflicts)
+            setErr(tr(retries ? 'merge.changedAgain' : 'merge.conflictNotice'))
+            return
+          }
+          if (retries > MAX_PROJECT_MERGE_RETRIES) {
+            setConflicts([])
+            setErr(tr('merge.retryLimit'))
+            return
+          }
+          if (!Object.keys(merged.patch).length) {
+            setConflicts([])
+            props.onSaved(latest)
+            return
+          }
+          try {
+            var updated = await props.api.update(latest, merged.patch, { replaceMeta: true })
+            setConflicts([])
+            props.onSaved(updated)
+            return
+          } catch (error) {
+            if (!isProjectMergeConflict(error)) throw error
+            var fresh = props.api.find(editing.id)
+            if (!fresh) throw error
+            latest = fresh
+            retries += 1
+          }
+        }
+      }
+
       async function submit(e) {
         if (e && e.preventDefault) e.preventDefault()
-        if (busy) return
+        if (busy || needsGroup) return
         var title = String(form.title || '').trim()
-        if (!title) { setErr(tr('field.title') + ' — ' + tr('form.optional')); return }
+        if (!title) { setErr(tr('form.titleRequired')); return }
         if (PROJECT_BOUND.indexOf(activeKind) >= 0 && !projectId) { setErr(tr('field.project')); return }
         setBusy(true); setErr('')
         try {
+          if (editing && activeKind === 'project') {
+            await submitProjectEdit()
+            return
+          }
           var meta = Object.assign({}, form.meta || {})
           if (activeKind === 'meeting' && form.actionText !== undefined) {
             var prior = asArray(meta.actionItems || meta.actions)
@@ -1589,11 +2200,12 @@
             title: title,
             detail: String(form.detail || '').trim() || undefined,
             ownerId: form.ownerId || undefined,
-            due: form.dueChosen ? isoFromInput(form.due, activeKind !== 'contact') : undefined,
+            due: form.due || undefined,
             meta: Object.keys(meta).length ? meta : undefined
           }
           if (projectId && PROJECT_BOUND.includes(activeKind)) record.projectId = projectId
           if (form.matterId) record.matterId = form.matterId
+          if (activeKind === 'project') record.groupId = effectiveGroupId || ''
           if (activeKind === 'project' && Array.isArray(form.members) && form.members.length) record.members = form.members
           if (activeKind === 'task') {
             if (form.parentId) record.parentId = form.parentId
@@ -1603,11 +2215,9 @@
             var patch = { title: title, detail: record.detail == null ? null : record.detail, ownerId: form.ownerId || null }
             if (projectId && PROJECT_BOUND.includes(activeKind)) patch.projectId = projectId
             if (form.matterId !== undefined) patch.matterId = form.matterId || null
-            // due: keep or clear, never send undefined
-            if (form.dueChosen) patch.due = isoFromInput(form.due, activeKind !== 'contact')
-            else if (editing.due) patch.due = null
+            // The picker displays days, but the host may hold a precise instant.
+            if (dateOnly(form.due) !== dateOnly(editing.due)) patch.due = record.due || null
             if (activeKind === 'task') { patch.parentId = form.parentId || null; patch.dependsOn = Array.isArray(form.dependsOn) ? form.dependsOn : [] }
-            if (activeKind === 'project') patch.members = Array.isArray(form.members) ? form.members : []
             if (Object.keys(meta).length || Object.keys(metaOf(editing)).length) patch.meta = meta
             var updated = await props.api.update(editing, patch)
             props.onSaved(updated)
@@ -1616,24 +2226,31 @@
             props.onSaved(created)
           }
         } catch (error) {
+          if (activeKind === 'project' && groupId && /groupId/.test(error.message || '')) {
+            await props.api.refresh().catch(function () {})
+            if (missingDestination(props.api.store.get().groups)) return
+          }
           setErr(error && error.message || String(error))
         } finally { setBusy(false) }
       }
 
       var projectOptions = [{ value: '', label: tr('form.none') }].concat(activeProjects(records).map(function (p) { return { value: p.id, label: p.title || p.id } }))
+      var groupOptions = [{ value: '', label: tr('group.ungrouped') }].concat(groups.map(function (g) { return { value: g.id, label: g.title } }))
+      if (needsGroup) groupOptions.unshift({ value: groupId, label: tr('group.missing') })
       var ownerOptions = [{ value: '', label: tr('form.noOwner') }].concat(contacts(records).map(function (c) { return { value: c.id, label: c.title || c.id } }))
       var parentOptions = [{ value: '', label: tr('form.none') }].concat(recordsByKind(records, 'task').filter(function (t) { return !editing || t.id !== editing.id }).sort(byUpdatedDesc).map(function (t) { return { value: t.id, label: (t.title || t.id) + (t.projectId && t.projectId !== projectId ? ' · ' + projectName(records, t.projectId) : '') } }))
       var dependsOptions = recordsByKind(records, 'task').filter(function (t) { return (!projectId || t.projectId === projectId) && (!editing || t.id !== editing.id) })
       var kindOptions = (props.kinds || ['task', 'matter', 'requirement', 'issue', 'risk', 'activity', 'asset', 'milestone', 'delivery', 'decision', 'change', 'followup', 'log', 'meeting', 'report', 'contact', 'inbox', 'project', 'rule']).map(function (k) { return { value: k, label: kindLabel(k) } })
 
-      return h(Modal, { title: editing ? tr('form.edit', { kind: kindLabel(activeKind) }) : (props.title || tr('form.new', { kind: kindLabel(activeKind) })), onClose: props.onClose },
-        h('form', { onSubmit: submit, className: 'dkw-stack', style: { gap: '11px' } },
+      return h(Modal, { title: editing ? tr('form.edit', { kind: kindLabel(activeKind) }) : (props.title || tr('form.new', { kind: kindLabel(activeKind) })), onClose: busy ? undefined : props.onClose },
+        h('form', { onSubmit: submit, 'aria-busy': busy },
+          h('fieldset', { disabled: busy, className: 'dkw-stack', style: { gap: '11px', border: 0, margin: 0, padding: 0, minWidth: 0 } },
           !editing && h(Field, { label: tr('field.kind') }, h(Select, { value: kind, options: kindOptions, onChange: changeKind, disabled: props.kinds && props.kinds.length === 1 })),
           h(Field, { label: tr('field.title') }, h(TextInput, { value: form.title, autoFocus: true, maxLength: 200, placeholder: tr('title.placeholder'), onChange: function (v) { setField('title', v) } })),
           h('div', { className: 'dkw-form-grid' },
             PROJECT_BOUND.indexOf(activeKind) >= 0 && h(Field, { label: tr('field.project') }, h(Select, { value: projectId, options: projectOptions, onChange: setProjectId, disabled: !!props.fixedProject })),
             activeKind !== 'contact' && h(Field, { label: tr('field.owner') }, h(Select, { value: form.ownerId || '', options: ownerOptions, onChange: function (v) { setField('ownerId', v) } })),
-            activeKind !== 'contact' && h(Field, { label: tr('field.due') }, h(TextInput, { type: 'date', value: form.due && form.dueChosen ? dateOnly(form.due) : '', onChange: function (v) { setField('due', v); setField('dueChosen', !!v) } })),
+            activeKind !== 'contact' && h(Field, { label: tr('field.due') }, h(TextInput, { type: 'date', value: dateOnly(form.due), onChange: selectDue })),
             (activeKind === 'contact') && h(Field, { label: tr('field.role') }, h(TextInput, { value: form.meta.role || '', onChange: function (v) { setMeta('role', v) } })),
             (activeKind === 'contact') && h(Field, { label: tr('field.company') }, h(TextInput, { value: form.meta.company || '', onChange: function (v) { setMeta('company', v) } })),
             (activeKind === 'contact') && h(Field, { label: tr('field.email') }, h(TextInput, { value: form.meta.email || '', onChange: function (v) { setMeta('email', v) } })),
@@ -1653,6 +2270,11 @@
             PROJECT_BOUND.includes(activeKind) && activeKind !== 'matter' && h(Field, { label: kindLabel('matter') }, h(Select, { value: form.matterId ?? editing?.matterId ?? '', options: [{value:'',label:tr('form.none')}].concat(records.filter(r => r.kind==='matter' && r.projectId===projectId && r.status==='open').map(r => ({value:r.id,label:r.title}))), onChange: v => setField('matterId',v) })),
             activeKind === 'project' && h(Field,{label:tr('nav.custom'),span:true},h('div',{className:'dkw-row dkw-row-wrap'},MORE_KINDS.map(k=>h('label',{key:k},h('input',{type:'checkbox',checked:!asArray(form.meta.hiddenModules).includes(k),onChange:e=>setMeta('hiddenModules',e.target.checked?asArray(form.meta.hiddenModules).filter(x=>x!==k):asArray(form.meta.hiddenModules).concat(k))}),kindLabel(k))))),
 
+            activeKind === 'project' && h(Field, { label: tr('group.projectGroup'), span: true }, h(Select, {
+              value: effectiveGroupId, ariaLabel: tr('group.projectGroup'),
+              options: groupOptions,
+              onChange: selectGroup
+            })),
             activeKind === 'project' && h(Field, { label: tr('project.code'), span: true }, h(TextInput, { value: form.meta.code || '', onChange: function (v) { setMeta('code', v) } })),
             activeKind === 'project' && h(Field, { label: tr('project.kind') }, h(Select, { value: form.meta.projectKind || 'delivery', options: [
               { value: 'delivery', label: tr('project.kind.delivery') }, { value: 'internal', label: tr('project.kind.internal') }, { value: 'research', label: tr('project.kind.research') }, { value: 'marketing', label: tr('project.kind.marketing') }, { value: 'custom', label: tr('project.kind.custom') }
@@ -1661,12 +2283,32 @@
             activeKind === 'project' && h(Field, { label: tr('space.members'), span: true }, h(MemberPicker, { records: records, value: form.members || [], onChange: function (v) { setField('members', v) } })),
             activeKind !== 'contact' && h(Field, { label: tr('field.detail'), span: true }, h(TextArea, { value: form.detail || '', placeholder: tr('detail.placeholder'), onChange: function (v) { setField('detail', v) } }))
           ),
-          err && h('div', { className: 'dkw-tag', style: { color: 'var(--wb-red)' } }, err),
+          Object.keys(resolved).filter(function (key) { return resolved[key].action === 'reenter' }).map(function (key) {
+            return h('div', { key: key, role: 'status', className: 'dkw-muted' }, projectFieldLabel(key) + ' — ' + tr('merge.reenterHint'))
+          }),
+          !conflicts.length && !err && !needsGroup && Object.values(resolved).some(function (choice) { return choice.version != null }) &&
+            h('div', { role: 'status', className: 'dkw-muted' }, tr('merge.saveAgain')),
+          conflicts.length > 0 && h('div', { ref: conflictPanel, tabIndex: -1, className: 'dkw-merge-conflict', role: 'alert' },
+            h('div', { className: 'dkw-merge-title' }, tr('merge.conflictTitle')),
+            conflicts.map(function (c) {
+              return h('div', { key: c.key, className: 'dkw-merge-row', 'data-conflict-field': c.key },
+                h('strong', null, projectFieldLabel(c.key)),
+                h('div', { className: 'dkw-merge-values' },
+                  h('span', null, tr('merge.base') + ': ' + formatMergeValue(c.key, c.base, records, groups)),
+                  h('span', null, tr('merge.mine') + ': ' + formatMergeValue(c.key, c.mine, records, groups)),
+                  h('span', null, tr('merge.theirs') + ': ' + formatMergeValue(c.key, c.theirs, records, groups))),
+                h('div', { className: 'dkw-row dkw-row-wrap' },
+                  h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { resolveMergeConflict(c, 'mine') } }, tr('merge.keepMine')),
+                  h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { resolveMergeConflict(c, 'theirs') } }, tr('merge.useTheirs')),
+                  h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { resolveMergeConflict(c, 'reenter') } }, tr('merge.reenter'))))
+            })),
+          needsGroup && h('div', { role: 'alert', style: { color: 'var(--wb-red)' } }, tr('group.reselect')),
+          err && h('div', { role: 'status', className: 'dkw-tag', style: { color: 'var(--wb-red)' } }, err),
           h('div', { className: 'dkw-modal-foot' },
-            h('button', { type: 'button', className: 'dkw-btn', onClick: props.onClose }, tr('form.cancel')),
-            h('button', { type: 'submit', className: 'dkw-btn dkw-btn-primary', disabled: busy }, busy ? tr('form.saving') : tr('form.save'))
+            h('button', { type: 'button', className: 'dkw-btn', disabled: busy, onClick: props.onClose }, tr('form.cancel')),
+            h('button', { type: 'submit', className: 'dkw-btn dkw-btn-primary', disabled: busy || needsGroup }, busy ? tr('form.saving') : tr('form.save'))
           )
-        ))
+        )))
     }
 
     function setMetaFactory(setForm) {
@@ -1674,11 +2316,11 @@
     }
 
     function formFromRecord(rec, defaultProjectId, defaultParentId) {
-      if (!rec) return { title: '', detail: '', ownerId: '', due: '', dueChosen: false, meta: {}, parentId: defaultParentId || '', dependsOn: [], members: [] }
+      if (!rec) return { title: '', detail: '', ownerId: '', due: '', meta: {}, parentId: defaultParentId || '', dependsOn: [], members: [] }
       var meta = metaOf(rec)
       return {
         title: rec.title || '', detail: rec.detail || '', ownerId: rec.ownerId || '',
-        due: rec.due ? dateOnly(rec.due) : '', dueChosen: !!rec.due,
+        due: rec.due || '',
         meta: Object.assign({}, meta), parentId: rec.parentId || '',
         dependsOn: asArray(rec.dependsOn).slice(), members: asArray(rec.members).slice()
       }
@@ -1791,27 +2433,460 @@
         h('div', { style: { width: '92px', flex: 'none' } }, h('div', { className: 'dkw-progress', title: pct + '%' }, h('span', { style: { width: pct + '%' } }))))
     }
 
-    // Projects list: create + open + archive toggle.
+    // One managed project row: open, move to another group, archive or restore.
+    function ManagedProjectRow(props) {
+      var p = props.record
+      var records = props.records
+      var archived = p.status === 'archived'
+      var tasks = recordsByKind(records, 'task').filter(function (t) { return t.projectId === p.id })
+      var done = tasks.filter(function (t) { return t.status === 'done' }).length
+      var pct = tasks.length ? Math.round(done / tasks.length * 100) : 0
+      return h('div', { className: 'dkw-itemrow dkw-proj-managed' + (props.dragging ? ' dkw-dragging' : '') },
+        h('span', {
+          className: 'dkw-drag-handle', draggable: !props.disabled,
+          title: tr('group.dragProject'), 'aria-label': tr('group.dragProject'),
+          onDragStart: function (e) { props.onDragStart(e, p) }, onDragEnd: props.onDragEnd
+        }, '⋮⋮'),
+        h('button', { type: 'button', className: 'dkw-proj-open', onClick: function () { props.onOpen(p) } },
+          h('span', { className: 'dkw-proj-dot' }),
+          h('div', { className: 'dkw-item-main' },
+            h('div', { className: 'dkw-item-title' }, h('span', { className: 'dkw-ellipsis' }, p.title || p.id), h(Pill, { status: p.status })),
+            h('div', { className: 'dkw-item-sub' },
+              p.ownerId && h('span', null, tr('space.owner') + ' ' + contactName(records, p.ownerId)),
+              h('span', null, kindLabel('task') + ' ' + done + '/' + tasks.length),
+              props.originLabel && h('span', { className: 'dkw-archive-origin' }, props.originLabel))),
+          h('div', { className: 'dkw-proj-progress' }, h('div', { className: 'dkw-progress', title: pct + '%' }, h('span', { style: { width: pct + '%' } })))),
+        h('div', { className: 'dkw-proj-actions' },
+          h(Select, {
+            small: true, value: props.groupId, options: props.groupOptions, disabled: props.disabled,
+            ariaLabel: tr('group.projectGroup') + ' · ' + p.title,
+            onChange: function (v) { if (v !== props.groupId) return props.onMove(p, v) }
+          }),
+          h('button', {
+            type: 'button', className: 'dkw-btn dkw-btn-sm' + (archived ? '' : ' dkw-btn-ghost'), disabled: props.disabled,
+            onClick: function () { return props.onToggleArchive(p) }
+          }, archived ? tr('group.restore') : tr('group.archive'))))
+    }
+
+    // Projects list: group management, project moves, archive/restore and drag reorder.
     function ProjectsView(props) {
       var records = props.records
+      var groups = normalizeGroups(props.groups)
       var all = projectRecords(records)
-      var active = all.filter(function (p) { return p.status !== 'archived' })
-      var archived = all.filter(function (p) { return p.status === 'archived' })
+      var activeCount = all.filter(function (p) { return p.status !== 'archived' }).length
+      var archivedCount = all.length - activeCount
+      var [busyOp, setBusyOp] = useState('')
+      var busyRef = useRef(false)
+      var [dragGroupId, setDragGroupId] = useState(null)
+      var [dragProjectId, setDragProjectId] = useState(null)
+      var [dropTarget, setDropTarget] = useState(null)
+      var dragRef = useRef(null)
+      var addGroupRef = useRef(null)
+      var [dialog, setDialog] = useState(null)
+      var [groupTitle, setGroupTitle] = useState('')
+      var [dialogErr, setDialogErr] = useState('')
+      var [dialogBusy, setDialogBusy] = useState(false)
+      var [pageCollapsed, setPageCollapsed] = useState(function () {
+        var saved = readCollapsePrefs(PAGE_COLLAPSE_KEY)
+        return Object.assign({}, saved, { __archive__: saved.__archive__ !== false })
+      })
+      var [archiveQuery, setArchiveQuery] = useState('')
+      var [archiveGroup, setArchiveGroup] = useState('__all__')
+      var archiveRef = useRef(null)
+      function showArchive() {
+        if (pageCollapsed.__archive__) togglePageGroup('__archive__')
+        // Wait for the expanded contents to take up space before scrolling.
+        setTimeout(function () {
+          var section = archiveRef.current
+          if (!section) return
+          section.scrollIntoView({ block: 'start' })
+          section.querySelector('input').focus({ preventScroll: true })
+        }, 0)
+      }
+      var busy = !!busyOp || dialogBusy
+      var groupOptions = [{ value: '', label: tr('group.ungrouped') }].concat(groups.map(function (g) { return { value: g.id, label: g.title } }))
+
+      var indexedProjects = projectsByGroup(all, groups)
+      var archivedProjects = all.filter(function (p) { return p.status === 'archived' })
+      var archiveGroups = [{ value: '__all__', label: tr('group.allGroups') }].concat(groupOptions)
+      var selectedArchiveGroup = indexedProjects.has(archiveGroup) ? archiveGroup : '__all__'
+      var archiveNeedle = archiveQuery.trim().toLowerCase()
+      var visibleArchived = archivedProjects.filter(function (p) {
+        if (selectedArchiveGroup !== '__all__' && (indexedProjects.has(p.groupId) ? p.groupId : '') !== selectedArchiveGroup) return false
+        if (!archiveNeedle) return true
+        return String(p.title || '').toLowerCase().indexOf(archiveNeedle) >= 0
+          || String(p.id || '').toLowerCase().indexOf(archiveNeedle) >= 0
+      })
+      function projectsFor(gid) {
+        return indexedProjects.get(gid).filter(function (p) { return p.status !== 'archived' })
+      }
+      function isPageCollapsed(collapseKey) { return !!pageCollapsed[collapseKey] }
+      function togglePageGroup(collapseKey) {
+        var next = Object.assign({}, pageCollapsed)
+        next[collapseKey] = !pageCollapsed[collapseKey]
+        setPageCollapsed(next)
+        writeCollapsePrefs(PAGE_COLLAPSE_KEY, next)
+      }
+      function originName(p) {
+        var gid = projectGroupId(p, groups)
+        var found = gid && groups.find(function (g) { return g.id === gid })
+        return tr('group.originGroup', { group: found ? found.title : tr('group.ungrouped') })
+      }
+      function clearDrag() {
+        dragRef.current = null
+        setDragGroupId(null)
+        setDragProjectId(null)
+        setDropTarget(null)
+      }
+      function runOp(key, fn, okKey) {
+        if (busyRef.current) return Promise.resolve()
+        busyRef.current = true
+        setBusyOp(key)
+        return Promise.resolve().then(fn).then(function (res) {
+          if (okKey) toast(tr(okKey))
+          return res
+        }).catch(function (err) {
+          if (!err || !err.notified) toast(err && err.message || String(err))
+        }).then(function () {
+          busyRef.current = false
+          setBusyOp('')
+          clearDrag()
+        })
+      }
+      function moveGroupBy(id, delta) {
+        var ids = groups.map(function (g) { return g.id })
+        var from = ids.indexOf(id)
+        var to = from + delta
+        if (from < 0 || to < 0 || to >= ids.length || busyRef.current) return
+        var next = ids.slice()
+        next.splice(to, 0, next.splice(from, 1)[0])
+        return runOp('reorder:' + id, function () { return props.api.groupReorder(next) }, 'group.reordered')
+      }
+      function dropSide(e, targetId, drag) {
+        if (drag.type !== 'group') return 'into'
+        if (e && e.currentTarget && Number.isFinite(e.clientY)) {
+          var rect = e.currentTarget.getBoundingClientRect()
+          return e.clientY < rect.top + rect.height / 2 ? 'before' : 'after'
+        }
+        var ids = groups.map(function (g) { return g.id })
+        return ids.indexOf(drag.id) < ids.indexOf(targetId) ? 'after' : 'before'
+      }
+      function dropGroupOn(targetId, drag, side) {
+        if (!targetId || !drag || drag.id === targetId) { clearDrag(); return }
+        var next = groups.map(function (g) { return g.id })
+        var from = next.indexOf(drag.id)
+        if (from < 0 || !next.includes(targetId)) { clearDrag(); return }
+        next.splice(from, 1)
+        var to = next.indexOf(targetId) + (side === 'after' ? 1 : 0)
+        if (from === to) { clearDrag(); return }
+        next.splice(to, 0, drag.id)
+        return runOp('reorder:' + drag.id, function () { return props.api.groupReorder(next, drag.version) }, 'group.reordered')
+      }
+      function moveProjectTo(project, targetId) {
+        if (!project) { clearDrag(); return }
+        var target = targetId || ''
+        if (projectGroupId(project, groups) === target) { clearDrag(); return }
+        return runOp('move:' + project.id, function () { return props.api.moveProject(project, target) }, 'group.moved')
+      }
+      function toggleArchive(project) {
+        var archive = project.status !== 'archived'
+        return runOp('status:' + project.id, function () { return props.api.transition(project, archive ? 'archived' : 'active') }, archive ? 'group.archived' : 'group.restored')
+      }
+      function startDrag(e, type, id) {
+        if (busyRef.current) { if (e && e.preventDefault) e.preventDefault(); return }
+        dragRef.current = { type: type, id: id, version: props.api.store.get().groupsVersion,
+          project: type === 'project' ? all.find(function (p) { return p.id === id }) : null }
+        if (type === 'group') setDragGroupId(id)
+        else setDragProjectId(id)
+        if (e && e.dataTransfer) {
+          try {
+            e.dataTransfer.effectAllowed = 'move'
+            e.dataTransfer.setData('text/plain', type + ':' + id)
+          } catch (_) {}
+        }
+      }
+      function zoneOver(e, targetId) {
+        var drag = dragRef.current
+        if (!drag) return
+        if (drag.type === 'group' && (!targetId || drag.id === targetId)) return
+        if (e && e.preventDefault) e.preventDefault()
+        if (e && e.dataTransfer) { try { e.dataTransfer.dropEffect = 'move' } catch (_) {} }
+        var side = dropSide(e, targetId, drag)
+        if (!dropTarget || dropTarget.id !== targetId || dropTarget.side !== side) setDropTarget({ id: targetId, side: side })
+      }
+      function zoneLeave(e, targetId) {
+        if (!e || !dropTarget || dropTarget.id !== targetId) return
+        var rel = e.relatedTarget
+        if (rel && e.currentTarget && e.currentTarget.contains && e.currentTarget.contains(rel)) return
+        setDropTarget(null)
+      }
+      function zoneDrop(e, targetId) {
+        var drag = dragRef.current
+        if (!drag) return
+        if (drag.type === 'group') {
+          if (!targetId) return
+          if (e && e.preventDefault) e.preventDefault()
+          return dropGroupOn(targetId, drag, dropSide(e, targetId, drag))
+        }
+        if (drag.type === 'project') {
+          if (e && e.preventDefault) e.preventDefault()
+          return moveProjectTo(drag.project, targetId)
+        }
+      }
+      function openDialog(mode, group) {
+        if (busyRef.current) return
+        var members = mode === 'delete' ? indexedProjects.get(group.id) : []
+        setDialog({
+          mode: mode, group: group || null,
+          expectedProjectIds: members.map(function (p) { return p.id }),
+          archived: members.filter(function (p) { return p.status === 'archived' }).length,
+          destinations: groupOptions.filter(function (o) { return !group || o.value !== group.id }),
+          destination: '',
+          groupsVersion: normalizeGroupsVersion(props.api.store.get().groupsVersion)
+        })
+        setGroupTitle(mode === 'rename' && group ? group.title : '')
+        setDialogErr('')
+      }
+      function closeDialog() {
+        if (dialogBusy) return
+        setDialog(null)
+        setDialogErr('')
+      }
+      async function submitDialog(e) {
+        if (e && e.preventDefault) e.preventDefault()
+        if (!dialog || dialogBusy) return
+        var mode = dialog.mode
+        if (mode === 'delete') {
+          var target = dialog.group
+          if (!target || dialog.stale) return
+          var transfer = { expectedProjectIds: dialog.expectedProjectIds }
+          if (dialog.destination === '__new') {
+            var name = groupTitle.trim()
+            if (!name) { setDialogErr(tr('group.nameRequired')); return }
+            if (groupNameTaken(name, null)) { setDialogErr(tr('group.nameTaken')); return }
+            transfer.newGroupTitle = name
+          } else transfer.targetGroupId = dialog.destination
+          setDialogBusy(true); setDialogErr('')
+          try {
+            await props.api.groupDelete(target.id, dialog.groupsVersion, transfer)
+            toast(tr('group.deleted'))
+            setDialog(null)
+          } catch (err) {
+            if (isGroupConflict(err)) setDialog(Object.assign({}, dialog, { stale: true }))
+            setDialogErr(isGroupConflict(err) ? tr('group.staleDialog') : (err && err.message || String(err)))
+          } finally { setDialogBusy(false) }
+          return
+        }
+        var title = String(groupTitle || '').trim()
+        if (!title) { setDialogErr(tr('group.nameRequired')); return }
+        if (groupNameTaken(title, dialog.group)) {
+          setDialogErr(tr('group.nameTaken')); return
+        }
+        setDialogBusy(true); setDialogErr('')
+        try {
+          if (mode === 'create') {
+            await props.api.groupCreate(title)
+            toast(tr('group.created'))
+          } else {
+            await props.api.groupRename(dialog.group.id, title, dialog.groupsVersion)
+            toast(tr('group.renamed'))
+          }
+          setDialog(null)
+        } catch (err) {
+          setDialogErr(isGroupConflict(err) ? tr('group.staleDialog') : (err && err.message || String(err)))
+        } finally { setDialogBusy(false) }
+      }
+      function renderProjectRow(p) {
+        var gid = projectGroupId(p, groups)
+        return h(ManagedProjectRow, {
+          key: p.id, record: p, records: records, groupId: gid, groupOptions: groupOptions, disabled: busy,
+          dragging: dragProjectId === p.id,
+          originLabel: p.status === 'archived' ? originName(p) : '',
+          onOpen: props.onOpenProject,
+          onMove: moveProjectTo,
+          onToggleArchive: toggleArchive,
+          onDragStart: function (e, project) { startDrag(e, 'project', project.id) },
+          onDragEnd: clearDrag
+        })
+      }
+      function renderGroupCard(g, index) {
+        var list = projectsFor(g.id)
+        var collapsed = isPageCollapsed(g.id)
+        var archivedInGroup = indexedProjects.get(g.id).length - list.length
+        var cls = 'dkw-card dkw-group-card'
+          + (dropTarget && dropTarget.id === g.id ? (dropTarget.side === 'into' ? ' dkw-drop' : ' dkw-insert-' + dropTarget.side) : '')
+          + (dragGroupId === g.id ? ' dkw-dragging' : '')
+        return h('section', {
+          key: keyOf('g:' + g.id), className: cls, 'data-group-id': g.id,
+          onDragOver: function (e) { zoneOver(e, g.id) },
+          onDragLeave: function (e) { zoneLeave(e, g.id) },
+          onDrop: function (e) { return zoneDrop(e, g.id) }
+        },
+          h('div', { className: 'dkw-group-head' },
+            h('span', {
+              className: 'dkw-drag-handle', draggable: !busy,
+              title: tr('group.dragSort'), 'aria-label': tr('group.dragSort'),
+              onDragStart: function (e) { startDrag(e, 'group', g.id) },
+              onDragEnd: clearDrag
+            }, '⋮⋮'),
+            h('button', {
+              type: 'button', className: 'dkw-icon-btn dkw-group-collapse',
+              title: tr(collapsed ? 'group.expand' : 'group.collapse'),
+              'aria-label': tr(collapsed ? 'group.expand' : 'group.collapse'),
+              'aria-expanded': !collapsed,
+              onClick: function () { togglePageGroup(g.id) }
+            }, collapsed ? '▸' : '▾'),
+            h('div', { className: 'dkw-group-title dkw-grow' },
+              h('strong', null, g.title),
+              h('span', { className: 'dkw-count' }, tr('group.activeCount', { count: list.length })),
+              h('span', { className: 'dkw-count dkw-count-archived' }, tr('group.archivedCount', { count: archivedInGroup }))),
+            h('div', { className: 'dkw-group-actions' },
+              h('button', {
+                type: 'button', className: 'dkw-icon-btn', title: tr('group.moveUp'), 'aria-label': tr('group.moveUp'),
+                disabled: busy || index === 0, onClick: function () { return moveGroupBy(g.id, -1) }
+              }, '↑'),
+              h('button', {
+                type: 'button', className: 'dkw-icon-btn', title: tr('group.moveDown'), 'aria-label': tr('group.moveDown'),
+                disabled: busy || index === groups.length - 1, onClick: function () { return moveGroupBy(g.id, 1) }
+              }, '↓'),
+              h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', disabled: busy, onClick: function () { openDialog('rename', g) } }, tr('group.rename')),
+              h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-danger', disabled: busy, onClick: function () { openDialog('delete', g) } }, tr('group.delete')),
+              h('button', {
+                type: 'button', className: 'dkw-btn dkw-btn-sm', disabled: busy,
+                title: tr('group.newIn'), 'aria-label': tr('group.newIn'),
+                onClick: function () { props.onNew('project', { defaults: { groupId: g.id } }) }
+              }, '＋'))),
+          h('div', { className: 'dkw-group-body' + (collapsed ? ' is-collapsed' : '') },
+            list.length ? list.map(renderProjectRow) : h('div', { className: 'dkw-group-empty' }, tr('group.projectsEmpty'))))
+      }
+      function renderUngrouped() {
+        var list = projectsFor('')
+        var collapsed = isPageCollapsed('__ungrouped__')
+        var archivedInGroup = indexedProjects.get('').length - list.length
+        var cls = 'dkw-card dkw-group-card dkw-group-ungrouped' + (dropTarget && dropTarget.id === '' ? ' dkw-drop' : '')
+        return h('section', {
+          key: 'ungrouped', className: cls, 'data-group-id': '',
+          onDragOver: function (e) { zoneOver(e, '') },
+          onDragLeave: function (e) { zoneLeave(e, '') },
+          onDrop: function (e) { return zoneDrop(e, '') }
+        },
+          h('div', { className: 'dkw-group-head' },
+            h('span', { className: 'dkw-proj-dot dkw-dot-muted' }),
+            h('button', {
+              type: 'button', className: 'dkw-icon-btn dkw-group-collapse',
+              title: tr(collapsed ? 'group.expand' : 'group.collapse'),
+              'aria-label': tr(collapsed ? 'group.expand' : 'group.collapse'),
+              'aria-expanded': !collapsed,
+              onClick: function () { togglePageGroup('__ungrouped__') }
+            }, collapsed ? '▸' : '▾'),
+            h('div', { className: 'dkw-group-title dkw-grow' },
+              h('strong', null, tr('group.ungrouped')),
+              h('span', { className: 'dkw-count' }, tr('group.activeCount', { count: list.length })),
+              h('span', { className: 'dkw-count dkw-count-archived' }, tr('group.archivedCount', { count: archivedInGroup }))),
+            h('div', { className: 'dkw-group-actions' },
+              h('button', {
+                type: 'button', className: 'dkw-btn dkw-btn-sm', disabled: busy,
+                onClick: function () { props.onNew('project', { defaults: { groupId: '' } }) }
+              }, '＋ ' + tr('ws.newProject')))),
+          h('div', { className: 'dkw-group-body' + (collapsed ? ' is-collapsed' : '') },
+            list.length ? list.map(renderProjectRow) : h('div', { className: 'dkw-group-empty' },
+              groups.length ? tr('group.noUngrouped') : tr('ws.emptyDesc'))))
+      }
+      function renderArchive() {
+        if (!archivedCount) return null
+        var collapsed = isPageCollapsed('__archive__')
+        return h('section', {
+          key: 'archive', ref: archiveRef, className: 'dkw-card dkw-archive-card', 'data-archive-section': ''
+        },
+          h('div', { className: 'dkw-group-head' },
+            h('button', {
+              type: 'button', className: 'dkw-icon-btn dkw-archive-toggle',
+              title: tr(collapsed ? 'group.archiveExpand' : 'group.archiveCollapse'),
+              'aria-label': tr(collapsed ? 'group.archiveExpand' : 'group.archiveCollapse'),
+              'aria-expanded': !collapsed,
+              onClick: function () { togglePageGroup('__archive__') }
+            }, collapsed ? '▸' : '▾'),
+            h('div', { className: 'dkw-group-title dkw-grow' },
+              h('strong', null, tr('group.archivedTitle')),
+              h('span', { className: 'dkw-count' }, String(archivedProjects.length))),
+            h('small', { style: { fontSize: '11px', color: 'var(--wb-muted)' } }, tr('group.archivedSummary'))),
+          h('div', { className: 'dkw-archive-body' + (collapsed ? ' is-collapsed' : '') },
+            h('div', { className: 'dkw-archive-tools' },
+              h(TextInput, {
+                small: true, value: archiveQuery, placeholder: tr('group.searchArchived'), ariaLabel: tr('group.searchArchived'),
+                onChange: function (v) { setArchiveQuery(v) }
+              }),
+              h(Select, {
+                small: true, value: selectedArchiveGroup, options: archiveGroups, ariaLabel: tr('group.filterOrigin'),
+                onChange: function (v) { setArchiveGroup(v) }
+              })),
+            visibleArchived.length
+              ? visibleArchived.map(renderProjectRow)
+              : h('div', { className: 'dkw-group-empty' }, tr('group.archivedNoMatch'))))
+      }
+
+      function groupNameTaken(name, current) {
+        return name === MESSAGES.zh['group.ungrouped'] || name === MESSAGES.en['group.ungrouped'] ||
+          groups.some(function (g) { return g.title === name && (!current || g.id !== current.id) })
+      }
+      var dialogEl = null
+      if (dialog) {
+        if (dialog.mode === 'delete') {
+          var target = dialog.group
+          var count = dialog.expectedProjectIds.length
+          dialogEl = h(Modal, { title: tr('group.deleteTitle'), onClose: closeDialog, focusCancel: true, returnFocus: addGroupRef },
+            h('div', { className: 'dkw-stack', style: { gap: '12px' } },
+              h('p', { style: { margin: 0, fontSize: '13px', lineHeight: 1.6 } }, tr('group.deleteConfirm', { title: target.title, count: count, active: count - dialog.archived, archived: dialog.archived })),
+              h(Field, { label: tr('group.destination') }, h(Select, {
+                value: dialog.destination, disabled: dialogBusy || dialog.stale, ariaLabel: tr('group.destination'),
+                options: dialog.destinations.concat([{ value: '__new', label: tr('group.new') }]),
+                onChange: function (v) { setDialog(Object.assign({}, dialog, { destination: v })); setDialogErr('') }
+              })),
+              dialog.destination === '__new' && h(Field, { label: tr('group.titlePlaceholder') }, h(TextInput, {
+                value: groupTitle, disabled: dialogBusy || dialog.stale, maxLength: 80, placeholder: tr('group.titlePlaceholder'), ariaLabel: tr('group.titlePlaceholder'),
+                onChange: function (v) { setGroupTitle(v); setDialogErr('') }
+              })),
+              dialogErr && h('div', { role: 'alert', style: { color: 'var(--wb-red)' } }, dialogErr),
+              h('div', { className: 'dkw-modal-foot' },
+                h('button', { type: 'button', className: 'dkw-btn', 'data-cancel': true, disabled: dialogBusy, onClick: closeDialog }, tr('form.cancel')),
+                h('button', { type: 'button', className: 'dkw-btn dkw-btn-danger', disabled: dialogBusy || dialog.stale, onClick: submitDialog }, dialogBusy ? tr('form.saving') : tr('group.delete')))))
+        } else {
+          dialogEl = h(Modal, { title: dialog.mode === 'create' ? tr('group.new') : tr('group.renameTitle'), onClose: closeDialog },
+            h('form', { onSubmit: submitDialog, className: 'dkw-stack', style: { gap: '11px' } },
+              h(Field, { label: tr('group.titlePlaceholder') }, h(TextInput, {
+                value: groupTitle, autoFocus: true, maxLength: 80, placeholder: tr('group.titlePlaceholder'),
+                onChange: function (v) { setGroupTitle(v); if (dialogErr) setDialogErr('') }
+              })),
+              dialogErr && h('div', { className: 'dkw-tag', style: { color: 'var(--wb-red)' } }, dialogErr),
+              h('div', { className: 'dkw-modal-foot' },
+                h('button', { type: 'button', className: 'dkw-btn', disabled: dialogBusy, onClick: closeDialog }, tr('form.cancel')),
+                h('button', { type: 'submit', className: 'dkw-btn dkw-btn-primary', disabled: dialogBusy }, dialogBusy ? tr('form.saving') : tr('form.save')))))
+        }
+      }
+
+      var hasAny = groups.length > 0 || all.length > 0
       return h('div', { className: 'dkw-page' },
         h('div', { className: 'dkw-page-narrow' },
           h('div', { className: 'dkw-top', style: { padding: '0 0 12px', border: 0 } },
-            h('div', { className: 'dkw-grow' }, h('h1', null, tr('nav.projects')), h('small', null, kindLabel('project') + ' · ' + active.length)),
-            h('button', { type: 'button', className: 'dkw-btn dkw-btn-primary', onClick: function () { props.onNew('project') } }, tr('ws.newProject'))),
-          !all.length
-            ? h('div', { className: 'dkw-card' }, h(EmptyState, { icon: '▦', title: tr('ws.emptyTitle') }, tr('ws.emptyDesc')))
-            : h('div', { className: 'dkw-stack' },
-              active.length > 0 && h('div', { className: 'dkw-card' },
-                h('h2', null, tr('ws.metrics.activeProjects')),
-                active.map(function (p) { return h(ProjectRow, { key: p.id, record: p, records: records, onOpen: props.onOpenProject }) }),
-                active.length === 0 && h('div', { className: 'dkw-muted' }, tr('common.none'))),
-              archived.length > 0 && h('div', { className: 'dkw-card' },
-                h('h2', null, tr('status.archived')),
-                archived.map(function (p) { return h(ProjectRow, { key: p.id, record: p, records: records, onOpen: props.onOpenProject }) })))))
+            h('div', { className: 'dkw-grow' },
+              h('h1', null, tr('nav.projects')),
+              h('small', null, tr('projects.summary', { active: activeCount, archived: archivedCount, groups: groups.length }))),
+            h('div', { className: 'dkw-actions-row' },
+              archivedCount > 0 && h('button', { type: 'button', className: 'dkw-btn', onClick: showArchive }, tr('group.archivedTitle')),
+              h('button', { ref: addGroupRef, type: 'button', className: 'dkw-btn', disabled: busy, onClick: function () { openDialog('create', null) } }, '＋ ' + tr('group.new')),
+              h('button', { type: 'button', className: 'dkw-btn dkw-btn-primary', onClick: function () { props.onNew('project') } }, tr('ws.newProject')))),
+          hasAny
+            ? h('div', { className: 'dkw-stack' },
+                groups.length === 0 && h('div', { className: 'dkw-banner dkw-banner-info' }, tr('group.emptyDesc')),
+                groups.map(renderGroupCard),
+                renderUngrouped(),
+                renderArchive())
+            : h('div', { className: 'dkw-card' },
+                h(EmptyState, { icon: '▦', title: tr('ws.emptyTitle') }, tr('group.emptyDesc')),
+                h('div', { className: 'dkw-row dkw-row-wrap', style: { justifyContent: 'center', marginTop: '10px' } },
+                  h('button', { type: 'button', className: 'dkw-btn dkw-btn-primary', onClick: function () { props.onNew('project') } }, tr('ws.create')),
+                  h('button', { type: 'button', className: 'dkw-btn', disabled: busy, onClick: function () { openDialog('create', null) } }, '＋ ' + tr('group.new')))),
+          dialogEl))
     }
 
     // Tasks: board lanes for task, plus list alternatives for matter/delivery/milestone.
@@ -2581,10 +3656,10 @@
             return h('button', { key: t[0], type: 'button', className: 'dkw-tab', 'aria-selected': tab === t[0], onClick: function () { setTab(t[0]) } }, t[1])
           })),
           body,
-          editing && h(RecordForm, { records: records, api: props.api, editing: editing, defaultProjectId: projectId, onClose: function () { setEditing(null) }, onSaved: function () { toast(tr('common.saved')); setEditing(null) } }),
+          editing && h(RecordForm, { records: records, api: props.api, editing: editing, defaultProjectId: projectId, groups: props.groups, onClose: function () { setEditing(null) }, onSaved: function () { toast(tr('common.saved')); setEditing(null) } }),
           createKind && createKind.kind === 'rule'
             ? h(RuleEditor, { defaultProjectId: projectId, records: records, api: props.api, onClose: function () { setCreateKind(null) }, onSaved: function () { toast(tr('rule.created')); setCreateKind(null) } })
-            : createKind && h(RecordForm, { records: records, api: props.api, kind: createKind.kind, defaultProjectId: createKind.projectId, defaultParentId: createKind.parentId, onClose: function () { setCreateKind(null) }, onSaved: function () { toast(tr('common.created')); setCreateKind(null) } })))
+            : createKind && h(RecordForm, { records: records, api: props.api, kind: createKind.kind, defaultProjectId: createKind.projectId, defaultParentId: createKind.parentId, groups: props.groups, onClose: function () { setCreateKind(null) }, onSaved: function () { toast(tr('common.created')); setCreateKind(null) } })))
     }
 
 
@@ -2599,6 +3674,7 @@
       var api = props.api
       var snap = useStore(api.store)
       var records = snap.records
+      var groups = normalizeGroups(snap.groups)
       var viewName = snap.view && snap.view.name
       var projectId = snap.projectId
       var [searchOpen, setSearchOpen] = useState(false)
@@ -2607,6 +3683,8 @@
       var [searchBusy, setSearchBusy] = useState(false)
       var [form, setForm] = useState(null) // { kind, editing, defaults }
       var [openRecordId, setOpenRecordId] = useState(null)
+      var [collapsedGroups, setCollapsedGroups] = useState(function () { return readCollapsePrefs(NAV_COLLAPSE_KEY) })
+      var [projectDirOpen, setProjectDirOpen] = useState(false)
       var openRecord = openRecordId ? asArray(records).find(function (r) { return r && r.id === openRecordId }) : null
 
       useEffect(function () {
@@ -2625,15 +3703,16 @@
       useEffect(function () {
         // Poll for updates written by the agent / automation every few seconds while visible.
         var timer = setInterval(function () {
-          if (typeof document !== 'undefined' && document.hidden) return
+          if (api.store.get().loading || (typeof document !== 'undefined' && document.hidden)) return
           api.refresh().catch(function () {})
         }, 4500)
         return function () { clearInterval(timer) }
       }, [api])
 
-      function onNew(kind, parentOrDefaults) {
+      function onNew(kind, options) {
         var defaults = {}
-        if (parentOrDefaults && parentOrDefaults.id) defaults.parentId = parentOrDefaults.id
+        if (options && options.id) defaults.parentId = options.id
+        if (options && options.defaults) defaults = Object.assign(defaults, options.defaults)
         if (projectId) defaults.defaultProjectId = projectId
         setForm({ kind: kind, editing: null, defaults: defaults })
       }
@@ -2641,6 +3720,14 @@
       function onOpenRecord(rec) { setOpenRecordId(rec && rec.id || null) }
       function onOpenProject(project) { api.setView({ name: 'space' }, project.id) }
       function onSaved() { toast(tr('common.saved')) }
+      function toggleGroupNav(id) {
+        setCollapsedGroups(function (current) {
+          var next = Object.assign({}, current)
+          next[id] = !current[id]
+          writeCollapsePrefs(NAV_COLLAPSE_KEY, next)
+          return next
+        })
+      }
 
       async function runSearch(e) {
         if (e && e.preventDefault) e.preventDefault()
@@ -2648,7 +3735,7 @@
         try { var list = await api.search(searchText); setSearchRecords(list) } catch (error) { toast(error.message) } finally { setSearchBusy(false) }
       }
 
-      var common = { records: records, api: api, projectId: projectId, onNew: onNew, onEdit: onEdit, onOpenRecord: onOpenRecord, onOpenProject: onOpenProject, onShowCanvas: props.onShowCanvas, onOpenCanvas: props.onOpenCanvas, onSaved: onSaved }
+      var common = { records: records, groups: groups, api: api, projectId: projectId, onNew: onNew, onEdit: onEdit, onOpenRecord: onOpenRecord, onOpenProject: onOpenProject, onShowCanvas: props.onShowCanvas, onOpenCanvas: props.onOpenCanvas, onSaved: onSaved }
       var body = null
       if (viewName === 'projects') body = h(ProjectsView, common)
       else if (viewName === 'tasks') body = h(TasksView, common)
@@ -2667,7 +3754,7 @@
       }
 
       var chrome = props.mode === 'full' && windowStrip(h)
-      if (snap.error && !records.length) {
+      if (snap.error && !snap.loaded) {
         return h('div', { className: 'dkw-root', 'data-theme': 'auto' },
           chrome,
           h('div', { className: 'dkw-page' },
@@ -2683,6 +3770,7 @@
 
       var counts = countPills(records)
       function go(viewKey) {
+        setProjectDirOpen(false)
         api.setView({ name: viewKey })
         if (props.mode === 'compact' && props.onNavigate) props.onNavigate(viewKey)
       }
@@ -2695,15 +3783,46 @@
       }
       function projectNav(project) {
         var active = viewName === 'space' && snap.projectId === project.id
-        return h('button', { key: keyOf(project.id), type: 'button', className: 'dkw-nav-item', 'aria-current': active ? 'true' : undefined, title: project.title, onClick: function () { api.setView({ name: 'space' }, project.id) } },
+        return h('button', { key: keyOf(project.id), type: 'button', className: 'dkw-nav-item', 'aria-current': active ? 'true' : undefined, title: project.title, onClick: function () { setProjectDirOpen(false); api.setView({ name: 'space' }, project.id) } },
           h('span', { className: 'dkw-proj-dot' }),
           h('span', { className: 'dkw-nav-label dkw-proj-label' }, project.title || project.id))
+      }
+      function projectNavGroup(id, title, list) {
+        var collapseKey = id || '__ungrouped'
+        var collapsed = !!collapsedGroups[collapseKey]
+        return h('div', { key: keyOf('navgroup:' + collapseKey), className: 'dkw-nav-group' },
+          h('button', {
+            type: 'button', className: 'dkw-nav-group-head', 'aria-expanded': !collapsed,
+            title: title, onClick: function () { toggleGroupNav(collapseKey) }
+          },
+            h('span', { className: 'dkw-nav-caret' }, collapsed ? '▸' : '▾'),
+            h('span', { className: 'dkw-nav-label dkw-nav-group-label' }, title),
+            h('span', { className: 'dkw-count' }, String(list.length))),
+          h('div', { className: 'dkw-nav-group-children' + (collapsed ? ' is-collapsed' : '') },
+            list.length ? list.map(projectNav) : h('div', { className: 'dkw-nav-group-empty' }, tr('common.none'))))
       }
 
       var navGroups = [
         ['nav.workspace', ['dashboard', 'projects', 'tasks', 'inbox', 'confirm']],
         ['nav.collab', ['people', 'followup', 'rules', 'reports', 'custom']]
       ]
+
+      var activeList = activeProjects(records)
+      var activeByGroup = projectsByGroup(activeList, groups)
+      var ungroupedActive = activeByGroup.get('')
+      function projectDirectory() {
+        return h(React.Fragment, null,
+          h('div', { className: 'dkw-nav-cap dkw-nav-cap-row' },
+            h('span', { className: 'dkw-grow' }, tr('space.tabs')),
+            h('button', { type: 'button', className: 'dkw-nav-link', onClick: function () { go('projects') } }, tr('group.manage'))),
+          groups.map(function (g) {
+            return projectNavGroup(g.id, g.title, activeByGroup.get(g.id))
+          }),
+          ungroupedActive.length > 0 && projectNavGroup('', tr('group.ungrouped'), ungroupedActive),
+          !groups.length && !activeList.length && h('div', { className: 'dkw-nav-empty' },
+            tr('ws.emptyDesc'),
+            h('button', { type: 'button', className: 'dkw-nav-link', onClick: function () { go('projects') } }, tr('ws.newProject'))))
+      }
 
       var nav = h('aside', { className: 'dkw-nav' },
         h('div', { className: 'dkw-brand' }, h('span', { className: 'dkw-brand-dot' }, '◈'), h('span', null, tr('nav.label'))),
@@ -2712,14 +3831,30 @@
             h('div', { className: 'dkw-nav-cap' }, tr(group[0])),
             group[1].map(navItem))
         }),
-        activeProjects(records).length > 0 && h(React.Fragment, null,
-          h('div', { className: 'dkw-nav-cap' }, tr('space.tabs')),
-          activeProjects(records).slice(0, 12).map(projectNav)))
+        h('div', { className: 'dkw-nav-projects' }, projectDirectory()))
 
       var top = h('header', { className: 'dkw-top' },
         h('div', { className: 'dkw-grow' },
           h('h1', null, viewName === 'space' ? projectName(records, projectId) : tr('nav.' + viewName)),
           h('small', null, tr('ws.live'))),
+        h('div', {
+          className: 'dkw-dir-wrap',
+          onKeyDown: function (e) { if (e.key === 'Escape' && projectDirOpen) setProjectDirOpen(false) }
+        },
+          h('button', {
+            type: 'button', className: 'dkw-dir-btn', 'aria-expanded': projectDirOpen,
+            title: tr('group.directory'), 'aria-label': tr('group.directory'),
+            onClick: function () { setProjectDirOpen(function (open) { return !open }) }
+          },
+            h('span', { 'aria-hidden': 'true' }, '▦'), h('span', null, tr('nav.projects')),
+            h('b', { 'aria-hidden': 'true' }, projectDirOpen ? '▴' : '▾')),
+          projectDirOpen && h(React.Fragment, null,
+            h('div', { className: 'dkw-dir-mask', onClick: function () { setProjectDirOpen(false) } }),
+            h('div', { className: 'dkw-dir-pop', role: 'dialog', 'aria-label': tr('group.directory') },
+              h('div', { className: 'dkw-dir-head' },
+                h('strong', null, tr('group.directory')),
+                h('button', { type: 'button', className: 'dkw-icon-btn', 'aria-label': tr('common.close'), onClick: function () { setProjectDirOpen(false) } }, '×')),
+              projectDirectory()))),
         h('form', { className: 'dkw-row', onSubmit: runSearch, style: { flex: '0 1 260px' } },
           h(TextInput, { small: true, value: searchText, placeholder: tr('ws.searchPlaceholder'), onChange: setSearchText }),
           h('button', { type: 'submit', className: 'dkw-btn dkw-btn-sm', disabled: searchBusy }, tr('ws.search'))),
@@ -2754,15 +3889,17 @@
       var formDialog = null
       if (form) {
         if (form.kind === 'rule') {
-          formDialog = h(RuleEditor, { h: h, records: records, api: api, editing: form.editing, onClose: function () { setForm(null) }, onSaved: function () { setForm(null); toast(tr('rule.created')) } })
+          formDialog = h(RuleEditor, { h: h, records: records, api: api, editing: form.editing, onClose: function () { setForm(null) }, onSaved: function () { setForm(null); toast(tr(form.editing ? 'common.saved' : 'rule.created')) } })
         } else {
           formDialog = h(RecordForm, {
             h: h, records: records, api: api, kind: form.kind, editing: form.editing,
+            groups: groups,
             defaultProjectId: form.defaults && form.defaults.defaultProjectId,
             defaultParentId: form.defaults && form.defaults.parentId,
+            defaultGroupId: form.defaults && form.defaults.groupId,
             fixedProject: !!(form.defaults && form.defaults.defaultProjectId) && viewName === 'space',
             onClose: function () { setForm(null) },
-            onSaved: function () { setForm(null); toast(tr('common.created')) }
+            onSaved: function () { setForm(null); toast(tr(form.editing ? 'common.saved' : 'common.created')) }
           })
         }
       }
@@ -2773,6 +3910,9 @@
           nav,
           h('div', { className: 'dkw-main' },
             top,
+            snap.error && snap.loaded && h('div', { className: 'dkw-banner dkw-banner-err dkw-error-banner', role: 'status' },
+              h('span', { className: 'dkw-grow' }, tr('ws.stale', { error: snap.error })),
+              h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { api.refresh().catch(function () {}) } }, tr('ws.reload'))),
             body,
             overlay,
             openDrawer,
@@ -3532,7 +4672,7 @@
             .dkw-grid>*,.dkw-stack,.dkw-card,.dkw-row>*{min-width:0;overflow-wrap:anywhere}
             .dkw-proj-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
             .dkw-tag{flex-shrink:0;white-space:nowrap}
-            @container(max-width:760px){.dkw-grid,.dkw-two,.dkw-form-grid,.dkw-board{grid-template-columns:minmax(0,1fr)}.dkw-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dkw-nav{width:54px;padding:8px 4px}.dkw-nav-item{justify-content:center}.dkw-nav-label,.dkw-nav-cap,.dkw-brand span,.dkw-nav-item .dkw-count,.dkw-proj-label{display:none}.dkw-page,.dkw-top{padding:9px}.dkw-card-actions{flex-wrap:wrap}}
+            @container(max-width:760px){.dkw-grid,.dkw-two,.dkw-form-grid,.dkw-board{grid-template-columns:minmax(0,1fr)}.dkw-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dkw-nav{width:54px;padding:8px 4px}.dkw-nav .dkw-nav-item{justify-content:center;padding:8px 4px}.dkw-nav .dkw-nav-label,.dkw-nav .dkw-nav-cap,.dkw-nav .dkw-brand span,.dkw-nav .dkw-nav-item .dkw-count,.dkw-nav .dkw-proj-label{display:none}.dkw-nav .dkw-nav-projects{display:none}.dkw-dir-wrap{display:block;flex:none}.dkw-page,.dkw-top{padding:9px}.dkw-card-actions{flex-wrap:wrap}.dkw-error-banner{margin:8px 9px 0}}
           `
           document.head.appendChild(style)
           return function () { style.remove() }

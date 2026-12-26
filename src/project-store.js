@@ -50,8 +50,8 @@ const KIND_STATUS = {
 const KINDS = Object.keys(KIND_STATUS)
 const NO_PROJECT_KINDS = new Set(['project', 'contact', 'inbox'])
 const APPROVAL_KINDS = new Set(['decision', 'change'])
-const OPS = new Set(['snapshot', 'create', 'update', 'transition', 'convert', 'search'])
-const RECORD_INPUT_FIELDS = new Set(['title', 'kind', 'projectId', 'ownerId', 'status', 'due', 'detail', 'matterId', 'parentId', 'dependsOn', 'members', 'meta'])
+const OPS = new Set(['snapshot', 'create', 'update', 'transition', 'convert', 'search', 'groupCreate', 'groupRename', 'groupDelete', 'groupReorder'])
+const RECORD_INPUT_FIELDS = new Set(['title', 'kind', 'projectId', 'groupId', 'ownerId', 'status', 'due', 'detail', 'matterId', 'parentId', 'dependsOn', 'members', 'meta'])
 const IMMUTABLE_FIELDS = new Set(['id', 'version', 'createdAt', 'updatedAt'])
 const NULLABLE = ['projectId', 'ownerId', 'matterId', 'parentId', 'due', 'detail', 'dependsOn', 'members', 'meta']
 const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -60,10 +60,30 @@ const ID_MAX = 128
 const TEXT_MAX = 100000
 const ARRAY_MAX = 500
 const REQUEST_ID_MAX = 200
+const UNGROUPED_TITLES = new Set(['未分组', 'Ungrouped'])
 
 const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x)
 const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key)
 const nowIso = () => new Date().toISOString()
+
+function sleepMs(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+/** Retry a locking pragma when another connection is opening the same database at the same time. */
+function execWhileBusy(db, sql, budgetMs = 5000) {
+  const deadline = Date.now() + budgetMs
+  for (let attempt = 1; ; attempt++) {
+    try {
+      db.exec(sql)
+      return
+    } catch (err) {
+      const message = String(err?.message ?? err)
+      if (!/locked|busy/i.test(message) || Date.now() >= deadline) throw err
+      sleepMs(Math.min(20 * attempt, 100))
+    }
+  }
+}
 
 function checkId(value, name) {
   if (typeof value !== 'string' || !value.trim() || value.length > ID_MAX || /[\u0000-\u001f\u007f]/.test(value)) {
@@ -187,6 +207,9 @@ function normalizeField(key, value) {
     case 'matterId':
     case 'parentId':
       return value === undefined || value === null ? null : checkId(value, key)
+    case 'groupId':
+      if (value === undefined || value === null || value === '') return ''
+      return checkId(value, 'groupId')
     default:
       fail('VALIDATION', `未知字段 ${key}`)
   }
@@ -211,6 +234,7 @@ function rowToRecord(r) {
     title: r.title,
   }
   if (r.project_id != null) rec.projectId = r.project_id
+  if (r.kind === 'project') rec.groupId = r.group_id ?? ''
   if (r.owner_id != null) rec.ownerId = r.owner_id
   rec.status = r.status
   if (r.due != null) rec.due = r.due
@@ -249,6 +273,7 @@ CREATE TABLE IF NOT EXISTS records (
   depends_on TEXT,
   members TEXT,
   meta TEXT,
+  group_id TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -270,6 +295,18 @@ CREATE TABLE IF NOT EXISTS request_log (
   result TEXT NOT NULL,
   at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS project_groups (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  sort_order INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS project_group_state (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  version INTEGER NOT NULL
+);
+INSERT OR IGNORE INTO project_group_state (id, version) VALUES (1, 1);
 `
 
 /**
@@ -280,18 +317,38 @@ export function createProjectStore({ root } = {}) {
   if (typeof root !== 'string' || !isAbsolute(root)) fail('INVALID_ROOT', 'root 必须是绝对目录路径')
   mkdirSync(root, { recursive: true })
   const db = new DatabaseSync(join(root, 'project-store.sqlite'))
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;')
-  db.exec(SCHEMA)
-  const reqCols = db.prepare('PRAGMA table_info(request_log)').all().map(c => c.name)
-  if (!reqCols.includes('req_hash')) db.exec('ALTER TABLE request_log ADD COLUMN req_hash TEXT')
+  // busy_timeout must be in place before the first locking pragma: several windows/workers may
+  // open the same store for the first time together and all need to switch it to WAL. The WAL
+  // switch uses a short per-attempt wait plus a hard retry budget so a stuck peer cannot make
+  // this phase block for busy_timeout on every attempt; the schema transaction below gets the
+  // full 15s wait.
+  db.exec('PRAGMA busy_timeout = 250')
+  try {
+    execWhileBusy(db, 'PRAGMA journal_mode = WAL', 5000)
+    db.exec('PRAGMA busy_timeout = 15000')
+    // Schema creation and column discovery/migration share one IMMEDIATE transaction. Without it,
+    // two first opens both see group_id missing and the second ALTER reports "duplicate column name".
+    db.exec('BEGIN IMMEDIATE')
+    db.exec(SCHEMA)
+    const recordCols = db.prepare('PRAGMA table_info(records)').all().map(c => c.name)
+    if (!recordCols.includes('group_id')) db.exec('ALTER TABLE records ADD COLUMN group_id TEXT')
+    db.exec('CREATE INDEX IF NOT EXISTS records_group ON records(group_id)')
+    const reqCols = db.prepare('PRAGMA table_info(request_log)').all().map(c => c.name)
+    if (!reqCols.includes('req_hash')) db.exec('ALTER TABLE request_log ADD COLUMN req_hash TEXT')
+    db.exec('COMMIT')
+  } catch (err) {
+    try { db.exec('ROLLBACK') } catch { /* ignore rollback failure */ }
+    try { db.close() } catch { /* ignore close failure */ }
+    throw err
+  }
   let closed = false
   let txDepth = 0
 
   const stmt = {
     get: db.prepare('SELECT * FROM records WHERE id = ?'),
-    insert: db.prepare(`INSERT INTO records (id, version, kind, title, project_id, owner_id, status, due, detail, matter_id, parent_id, depends_on, members, meta, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-    update: db.prepare(`UPDATE records SET version = ?, kind = ?, title = ?, project_id = ?, owner_id = ?, status = ?, due = ?, detail = ?, matter_id = ?, parent_id = ?, depends_on = ?, members = ?, meta = ?, updated_at = ? WHERE id = ? AND version = ?`),
+    insert: db.prepare(`INSERT INTO records (id, version, kind, title, project_id, owner_id, status, due, detail, matter_id, parent_id, depends_on, members, meta, group_id, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+    update: db.prepare(`UPDATE records SET version = ?, kind = ?, title = ?, project_id = ?, owner_id = ?, status = ?, due = ?, detail = ?, matter_id = ?, parent_id = ?, depends_on = ?, members = ?, meta = ?, group_id = ?, updated_at = ? WHERE id = ? AND version = ?`),
     all: db.prepare('SELECT * FROM records ORDER BY created_at, id'),
     byMatter: db.prepare('SELECT id, kind, status FROM records WHERE matter_id = ? AND id != ?'),
     trace: db.prepare('SELECT seq, op, actor, at, data FROM trace WHERE record_id = ? ORDER BY seq'),
@@ -299,11 +356,22 @@ export function createProjectStore({ root } = {}) {
     traceLast: db.prepare('SELECT seq, data FROM trace WHERE record_id = ? ORDER BY seq DESC LIMIT 1'),
     reqGet: db.prepare('SELECT op, result, req_hash FROM request_log WHERE request_id = ?'),
     reqInsert: db.prepare('INSERT INTO request_log (request_id, op, result, at, req_hash) VALUES (?, ?, ?, ?, ?)'),
+    groupAll: db.prepare('SELECT id, title FROM project_groups ORDER BY sort_order, id'),
+    groupGet: db.prepare('SELECT id, title, sort_order FROM project_groups WHERE id = ?'),
+    groupByTitle: db.prepare('SELECT id FROM project_groups WHERE title = ?'),
+    groupNextOrder: db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM project_groups'),
+    groupInsert: db.prepare('INSERT INTO project_groups (id, title, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'),
+    groupRename: db.prepare('UPDATE project_groups SET title = ?, updated_at = ? WHERE id = ?'),
+    groupDelete: db.prepare('DELETE FROM project_groups WHERE id = ?'),
+    groupMove: db.prepare('UPDATE project_groups SET sort_order = ?, updated_at = ? WHERE id = ?'),
+    groupProjects: db.prepare("SELECT id FROM records WHERE kind = 'project' AND group_id = ? ORDER BY created_at, id"),
+    groupVersionGet: db.prepare('SELECT version FROM project_group_state WHERE id = 1'),
+    groupVersionSet: db.prepare('UPDATE project_group_state SET version = ? WHERE id = 1'),
   }
 
-  function transaction(fn) {
+  function transaction(fn, readOnly = false) {
     if (txDepth > 0) return fn()
-    db.exec('BEGIN IMMEDIATE')
+    db.exec(readOnly ? 'BEGIN DEFERRED' : 'BEGIN IMMEDIATE')
     txDepth++
     try {
       const result = fn()
@@ -316,6 +384,8 @@ export function createProjectStore({ root } = {}) {
       txDepth--
     }
   }
+
+  const readTransaction = fn => transaction(fn, true)
 
   const getRecord = id => rowToRecord(stmt.get.get(id))
   const allRecords = () => stmt.all.all().map(rowToRecord)
@@ -338,6 +408,51 @@ export function createProjectStore({ root } = {}) {
     return stmt.trace.all(id).map(row => ({ seq: row.seq, op: row.op, actor: row.actor, at: row.at, ...JSON.parse(row.data) }))
   }
 
+  const groupsState = () => ({
+    groups: stmt.groupAll.all().map(row => ({ id: row.id, title: row.title })),
+    groupsVersion: stmt.groupVersionGet.get().version,
+  })
+
+  function bumpGroupsVersion() {
+    const next = stmt.groupVersionGet.get().version + 1
+    stmt.groupVersionSet.run(next)
+    return next
+  }
+
+  function checkGroupsVersion(input) {
+    if (typeof input.groupsVersion !== 'number' || !Number.isInteger(input.groupsVersion) || input.groupsVersion < 1) {
+      fail('VALIDATION', 'groupsVersion 必须是正整数')
+    }
+    const actual = stmt.groupVersionGet.get().version
+    if (input.groupsVersion !== actual) {
+      fail('VERSION_CONFLICT', `分组版本冲突：期望 ${input.groupsVersion}，当前 ${actual}`, { groupsVersion: actual, version: actual })
+    }
+  }
+
+  function requireGroup(id) {
+    checkId(id, 'id')
+    const row = stmt.groupGet.get(id)
+    if (!row) fail('NOT_FOUND', `分组 ${id} 不存在`)
+    return row
+  }
+
+  const groupTitleOf = id => (id ? (stmt.groupGet.get(id)?.title ?? '未分组') : '未分组')
+
+  function checkGroupTitle(value, ownId = null) {
+    const title = checkTitle(value).trim()
+    if (title.length > 80 || /[\u0000-\u001f\u007f]/.test(title)) {
+      fail('VALIDATION', '分组名称最多 80 个字符，不能包含换行或控制字符')
+    }
+    if (UNGROUPED_TITLES.has(title)) {
+      fail('GROUP_TITLE_CONFLICT', `“${title}”是未分组保留名称，不能用作自定义分组`, { title })
+    }
+    const duplicate = stmt.groupByTitle.get(title)
+    if (duplicate && duplicate.id !== ownId) {
+      fail('GROUP_TITLE_CONFLICT', `分组标题“${title}”已存在`, { id: duplicate.id })
+    }
+    return title
+  }
+
   function columnValues(rec) {
     return [
       rec.version, rec.kind, rec.title, rec.projectId ?? null, rec.ownerId ?? null, rec.status,
@@ -345,6 +460,7 @@ export function createProjectStore({ root } = {}) {
       rec.dependsOn ? JSON.stringify(rec.dependsOn) : null,
       rec.members ? JSON.stringify(rec.members) : null,
       rec.meta ? JSON.stringify(rec.meta) : null,
+      rec.kind === 'project' ? (rec.groupId || null) : null,
     ]
   }
 
@@ -352,8 +468,8 @@ export function createProjectStore({ root } = {}) {
     stmt.insert.run(rec.id, ...columnValues(rec), now, now)
   }
 
-  function updateRecord(rec, prevVersion, now) {
-    const res = stmt.update.run(...columnValues(rec), now, rec.id, prevVersion)
+  function updateRecord(rec, prevVersion, now, updatedAt = now) {
+    const res = stmt.update.run(...columnValues(rec), updatedAt, rec.id, prevVersion)
     if (res.changes !== 1) fail('VERSION_CONFLICT', `记录 ${rec.id} 版本冲突`, { version: rec.version })
   }
 
@@ -377,6 +493,12 @@ export function createProjectStore({ root } = {}) {
 
   /** Validate all references and graph invariants for a candidate record. */
   function validateGraph(rec) {
+    if (rec.kind === 'project') {
+      if (rec.groupId !== undefined && typeof rec.groupId !== 'string') fail('VALIDATION', 'groupId 必须是字符串')
+      if (rec.groupId && !stmt.groupGet.get(rec.groupId)) fail('INVALID_REFERENCE', `groupId ${rec.groupId} 不是存在的分组`)
+    } else if (rec.groupId) {
+      fail('VALIDATION', 'groupId 仅项目可用')
+    }
     if (NO_PROJECT_KINDS.has(rec.kind)) {
       if (rec.projectId) fail('VALIDATION', `类型 ${rec.kind} 不需要 projectId`)
     } else if (!rec.projectId) {
@@ -466,6 +588,12 @@ export function createProjectStore({ root } = {}) {
         if (value !== null) rec[key] = value
       }
     }
+    if (has(raw, 'groupId')) {
+      if (rec.kind !== 'project') fail('VALIDATION', 'groupId 仅项目可用')
+      rec.groupId = normalizeField('groupId', raw.groupId)
+    } else if (rec.kind === 'project') {
+      rec.groupId = ''
+    }
     if (has(raw, 'status')) {
       if (raw.status === undefined || raw.status === null || typeof raw.status !== 'string') fail('VALIDATION', 'status 必须是字符串')
       const status = checkStatus(rec.kind, raw.status)
@@ -491,6 +619,10 @@ export function createProjectStore({ root } = {}) {
     rejectInputKeys(raw)
     if (Object.keys(raw).length === 0) fail('VALIDATION', 'record 至少需要一个字段')
     const changedKeys = Object.keys(raw)
+    if (has(raw, 'groupId')) {
+      if (cur.kind !== 'project') fail('VALIDATION', 'groupId 仅项目可用于更新')
+      if (input.version === undefined || input.version === null) fail('VALIDATION', '更新项目 groupId 必须提供当前 version')
+    }
     if (APPROVAL_KINDS.has(cur.kind)) {
       if (cur.status !== 'pending') fail('APPROVAL_REQUIRED', '已审批的决策/变更内容不可修改')
       if (has(raw, 'status')) fail('APPROVAL_REQUIRED', '决策/变更的状态变更必须通过 transition 操作')
@@ -516,11 +648,33 @@ export function createProjectStore({ root } = {}) {
       }
     }
     validateGraph(next)
+    // Only project updates that carry groupId compare normalized values, so a tool resending an
+    // unchanged title alongside a new groupId is still recognized as a pure group move. Other
+    // kinds and ordinary updates keep the old semantics: submitted keys are the trace fields and
+    // updatedAt is always the edit time.
+    const normalizedValue = value => (value === undefined ? null : canonicalize(value))
+    const groupAware = cur.kind === 'project' && changedKeys.includes('groupId')
+    const actualChangedKeys = groupAware
+      ? changedKeys.filter(key =>
+          key !== 'status' && key !== 'kind' &&
+          JSON.stringify(normalizedValue(cur[key])) !== JSON.stringify(normalizedValue(next[key])))
+      : changedKeys
     const now = nowIso()
     const prevVersion = cur.version
     next.version = prevVersion + 1
-    updateRecord(next, prevVersion, now)
-    traceAppend(cur.id, 'update', actor, now, { fields: changedKeys, from: cur.status, to: next.status, refs: refsOf(next) })
+    // A pure group move (including a direct move to ungrouped), or an update that leaves every
+    // business field unchanged, is not a business edit: the record version still increases for
+    // optimistic concurrency, but updatedAt stays.
+    const groupOnly = groupAware && actualChangedKeys.every(key => key === 'groupId')
+    updateRecord(next, prevVersion, now, groupOnly ? cur.updatedAt : now)
+    const trace = { fields: actualChangedKeys, from: cur.status, to: next.status, refs: refsOf(next) }
+    if (groupAware && actualChangedKeys.includes('groupId')) {
+      trace.fromGroupId = cur.groupId || ''
+      trace.toGroupId = next.groupId || ''
+      trace.fromGroupTitle = groupTitleOf(cur.groupId)
+      trace.toGroupTitle = groupTitleOf(next.groupId)
+    }
+    traceAppend(cur.id, 'update', actor, now, trace)
     return { record: getRecord(cur.id) }
   }
 
@@ -644,6 +798,120 @@ export function createProjectStore({ root } = {}) {
     return { record: getRecord(cur.id) }
   }
 
+  function opGroupCreate(input) {
+    checkGroupsVersion(input)
+    const title = checkGroupTitle(input.title)
+    const now = nowIso()
+    stmt.groupInsert.run(randomUUID(), title, stmt.groupNextOrder.get().next, now, now)
+    bumpGroupsVersion()
+    return groupsState()
+  }
+
+  function opGroupRename(input) {
+    checkGroupsVersion(input)
+    const row = requireGroup(input.id)
+    const title = checkGroupTitle(input.title, row.id)
+    stmt.groupRename.run(title, nowIso(), row.id)
+    bumpGroupsVersion()
+    return groupsState()
+  }
+
+  function opGroupDelete(input, actor) {
+    checkGroupsVersion(input)
+    const row = requireGroup(input.id)
+    if (!Array.isArray(input.expectedProjectIds)) {
+      fail('VALIDATION', 'expectedProjectIds 必填，必须是当前源组全部项目 ID 的数组')
+    }
+    const expected = new Set()
+    for (const projectId of input.expectedProjectIds) {
+      checkId(projectId, 'expectedProjectIds 元素')
+      if (expected.has(projectId)) fail('VALIDATION', 'expectedProjectIds 不允许重复项目 ID')
+      expected.add(projectId)
+    }
+    if (input.targetGroupId !== undefined && input.targetGroupId !== null && typeof input.targetGroupId !== 'string') {
+      fail('VALIDATION', 'targetGroupId 必须是字符串')
+    }
+    const targetGroupId = typeof input.targetGroupId === 'string' ? input.targetGroupId : ''
+    if (input.newGroupTitle !== undefined && input.newGroupTitle !== null && typeof input.newGroupTitle !== 'string') {
+      fail('VALIDATION', 'newGroupTitle 必须是字符串')
+    }
+    const newGroupTitle = typeof input.newGroupTitle === 'string' ? input.newGroupTitle : ''
+    let createsGroup = false
+    let checkedNewGroupTitle = ''
+    if (newGroupTitle !== '') {
+      if (targetGroupId !== '') fail('VALIDATION', 'targetGroupId 与 newGroupTitle 不能同时指定')
+      checkedNewGroupTitle = checkGroupTitle(newGroupTitle)
+      createsGroup = true
+    }
+    let destination = { id: '', title: '未分组' }
+    if (newGroupTitle !== '') {
+      destination = { id: '', title: checkedNewGroupTitle }
+    } else if (targetGroupId !== '') {
+      if (targetGroupId === row.id) fail('VALIDATION', 'targetGroupId 不能是正在删除的源分组')
+      checkId(targetGroupId, 'targetGroupId')
+      const target = stmt.groupGet.get(targetGroupId)
+      if (!target) fail('INVALID_REFERENCE', `targetGroupId ${targetGroupId} 不是存在的分组`)
+      destination = { id: target.id, title: target.title }
+    }
+    // The caller's snapshot must match the current members exactly (archived projects included).
+    const affectedProjects = stmt.groupProjects.all(row.id).map(project => project.id)
+    if (affectedProjects.length !== expected.size || affectedProjects.some(id => !expected.has(id))) {
+      fail('VERSION_CONFLICT', '分组成员已变化，请刷新分组后重试', { groupId: row.id })
+    }
+    const now = nowIso()
+    let movedProjects
+    if (createsGroup) {
+      destination.id = randomUUID()
+      stmt.groupInsert.run(destination.id, destination.title, stmt.groupNextOrder.get().next, now, now)
+    }
+    stmt.groupDelete.run(row.id)
+    if (affectedProjects.length > 0) movedProjects = []
+    for (const projectId of affectedProjects) {
+      const cur = getRecord(projectId)
+      const prevVersion = cur.version
+      cur.groupId = destination.id
+      cur.version = prevVersion + 1
+      // A group migration must not rewrite business updatedAt, and must not touch status/meta/archive state.
+      updateRecord(cur, prevVersion, now, cur.updatedAt)
+      traceAppend(cur.id, 'update', actor, now, {
+        fields: ['groupId'],
+        from: cur.status,
+        to: cur.status,
+        refs: refsOf(cur),
+        fromGroupId: row.id,
+        toGroupId: destination.id,
+        fromGroupTitle: row.title,
+        toGroupTitle: destination.title,
+      })
+      movedProjects.push({ id: cur.id, version: cur.version, groupId: destination.id })
+    }
+    stmt.groupAll.all().forEach((group, index) => stmt.groupMove.run(index, now, group.id))
+    bumpGroupsVersion()
+    const state = groupsState()
+    return movedProjects ? { ...state, movedProjects } : state
+  }
+
+  function opGroupReorder(input) {
+    checkGroupsVersion(input)
+    if (!Array.isArray(input.groupIds)) fail('VALIDATION', 'groupIds 必须是分组 ID 数组')
+    const existing = new Set(stmt.groupAll.all().map(group => group.id))
+    const ordered = new Set()
+    for (const id of input.groupIds) {
+      checkId(id, 'groupIds 元素')
+      if (ordered.has(id)) fail('VALIDATION', 'groupIds 不允许重复的分组 ID')
+      if (!existing.has(id)) fail('INVALID_REFERENCE', `groupIds 引用了不存在的分组 ${id}`)
+      ordered.add(id)
+    }
+    if (ordered.size !== existing.size) {
+      const missing = [...existing].filter(id => !ordered.has(id))
+      fail('VALIDATION', `groupIds 必须完整包含当前所有分组，缺少：${missing.join(', ')}`)
+    }
+    const now = nowIso()
+    input.groupIds.forEach((id, index) => stmt.groupMove.run(index, now, id))
+    bumpGroupsVersion()
+    return groupsState()
+  }
+
   // ---- request fingerprint ----
 
   /**
@@ -669,6 +937,22 @@ export function createProjectStore({ root } = {}) {
       norm.kind = input.kind ?? null
       norm.projectId = input.projectId ?? null
       norm.record = input.record === undefined ? null : canonicalRecord(input.record)
+    } else if (input.op === 'groupCreate') {
+      norm.groupsVersion = input.groupsVersion ?? null
+      norm.title = input.title ?? null
+    } else if (input.op === 'groupRename') {
+      norm.groupsVersion = input.groupsVersion ?? null
+      norm.id = input.id ?? null
+      norm.title = input.title ?? null
+    } else if (input.op === 'groupDelete') {
+      norm.groupsVersion = input.groupsVersion ?? null
+      norm.id = input.id ?? null
+      norm.expectedProjectIds = Array.isArray(input.expectedProjectIds) ? [...input.expectedProjectIds].sort() : (input.expectedProjectIds ?? null)
+      norm.targetGroupId = input.targetGroupId ?? ''
+      norm.newGroupTitle = input.newGroupTitle ?? ''
+    } else if (input.op === 'groupReorder') {
+      norm.groupsVersion = input.groupsVersion ?? null
+      norm.groupIds = input.groupIds ?? null
     } else {
       const f = isObject(input.filters) ? input.filters : {}
       norm.kind = (input.kind ?? f.kind) ?? null
@@ -717,14 +1001,14 @@ export function createProjectStore({ root } = {}) {
   function opSnapshot(input) {
     const records = filterRecords(input)
     if (input.trace) for (const r of records) r.trace = readTrace(r.id)
-    return { records }
+    return { records, ...groupsState() }
   }
 
   function opSearch(input) {
     const query = typeof input.query === 'string' ? input.query.trim().toLowerCase() : ''
     if (!query) fail('VALIDATION', 'search 需要非空 query')
     const records = filterRecords(input).filter(r => haystack(r).includes(query))
-    return { records }
+    return { records, ...groupsState() }
   }
 
   function haystack(r) {
@@ -744,8 +1028,27 @@ export function createProjectStore({ root } = {}) {
       case 'update': return opUpdate(input, actor)
       case 'transition': return opTransition(input, actor)
       case 'convert': return opConvert(input, actor)
+      case 'groupCreate': return opGroupCreate(input)
+      case 'groupRename': return opGroupRename(input)
+      case 'groupDelete': return opGroupDelete(input, actor)
+      case 'groupReorder': return opGroupReorder(input)
       default: fail('VALIDATION', `op 必须是 ${[...OPS].join(' ')} 之一`)
     }
+  }
+
+  function replayRequest(input, requestId) {
+    const prev = stmt.reqGet.get(requestId)
+    if (!prev) return { found: false }
+    if (prev.op !== input.op) fail('REQUEST_CONFLICT', `requestId ${requestId} 已用于 ${prev.op} 操作`)
+    const previous = JSON.parse(prev.result)
+    if (prev.req_hash === null || prev.req_hash === undefined) {
+      // legacy row without a fingerprint: verify against the stored request shape
+      // cannot be reconstructed, so treat as identical only when op matches
+      return { found: true, result: previous }
+    }
+    const fingerprint = fingerprintOf(input, previous)
+    if (fingerprint !== prev.req_hash) fail('REQUEST_CONFLICT', `requestId ${requestId} 已被另一份请求内容使用（同 op 不同内容）`)
+    return { found: true, result: previous }
   }
 
   function dispatch(input) {
@@ -759,22 +1062,28 @@ export function createProjectStore({ root } = {}) {
       requestId = input.requestId
     }
     const readOnly = input.op === 'snapshot' || input.op === 'search'
-    const run = () => {
-      let previous = null
+    if (readOnly) {
+      if (!requestId) return readTransaction(() => runOp(input))
+      const read = readTransaction(() => {
+        const prev = replayRequest(input, requestId)
+        if (prev.found) return prev
+        const result = runOp(input)
+        return { found: false, result, fingerprint: fingerprintOf(input, result) }
+      })
+      if (read.found) return read.result
+      // Recording a read's requestId is the only write a read may perform. The
+      // snapshot itself was taken under the short deferred read transaction above.
+      return transaction(() => {
+        const prev = replayRequest(input, requestId)
+        if (prev.found) return prev.result
+        stmt.reqInsert.run(requestId, input.op, JSON.stringify(read.result), nowIso(), read.fingerprint)
+        return read.result
+      })
+    }
+    return transaction(() => {
       if (requestId) {
-        const prev = stmt.reqGet.get(requestId)
-        if (prev) {
-          if (prev.op !== input.op) fail('REQUEST_CONFLICT', `requestId ${requestId} 已用于 ${prev.op} 操作`)
-          previous = JSON.parse(prev.result)
-          if (prev.req_hash === null || prev.req_hash === undefined) {
-            // legacy row without a fingerprint: verify against the stored request shape
-            // cannot be reconstructed, so treat as identical only when op matches
-            return previous
-          }
-          const fingerprint = fingerprintOf(input, previous)
-          if (fingerprint !== prev.req_hash) fail('REQUEST_CONFLICT', `requestId ${requestId} 已被另一份请求内容使用（同 op 不同内容）`)
-          return previous
-        }
+        const prev = replayRequest(input, requestId)
+        if (prev.found) return prev.result
       }
       const result = runOp(input)
       if (requestId) {
@@ -782,8 +1091,7 @@ export function createProjectStore({ root } = {}) {
         stmt.reqInsert.run(requestId, input.op, JSON.stringify(result), nowIso(), fingerprint)
       }
       return result
-    }
-    return readOnly ? run() : transaction(run)
+    })
   }
 
   function close() {
