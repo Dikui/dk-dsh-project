@@ -11,10 +11,12 @@
 - 单独改分组不修改业务 `updatedAt` 或 `meta.lastEvent`，不重发业务事件或推迟静默提醒。移组记录写入项目追踪，独立记录实际操作时间、原分组和新分组。项目表单对比编辑基线、草稿和最新记录，只提交差异和匹配的项目版本；不能跳过冲突检查覆盖新值。
 - `src/project-bot.js` 接收显式提交的消息；`src/project-automation.js` 负责规则执行及失败退避；`src/project-reports.js` 负责统计和会议行动项。报告按服务器本地日历统计。规则与项目绑定，跨项目报告用预览。
 
+- `project_panorama({ projectId, lang? })` 与工作台 `action: project`、`op: panorama` 共用 `src/project-panorama.js`，返回 `docId`、`title`、`version`、`capturedAt`、`audit`。单次只读快照按项目过滤，仅嵌入显示字段。`src/panorama-view.js` 输出离线 HTML，布局按快照标识与列数隔离。作品元数据 `panoramaProjectId` 供项目画布列表识别，生成不修改项目或手动关联。若同 ID 的作品不属于该项目或已绑定外部文件，拒绝覆盖。
+
 ## 1. 模块分层与职责
 
 1. **Host 端 (`index.js` → `host.js` + `src/store.js` + `src/check-canvas.js` + `src/sandbox-runtime.js`)**
-   - 除项目技能与四个项目工具外，保留 6 个画布工具：
+   - 除项目技能与五个项目工具外，保留 6 个画布工具：
      - `canvas_restore`：校验当前版本后恢复源码，不回写关联文件。
      - `canvas_open`：新建、覆盖保存或从本机文件路径 (`filePath` + 可选 `stateJsonPath`) 打开单文件交互应用 (`html` / `react` / `svg` / `markdown`)，自动执行静态质量检查并触发前端右侧画布弹出。
      - `canvas_patch`：对已有 `docId` 执行精确增量搜索替换补丁，生成新版本快照并热刷新画布，保留用户交互状态。

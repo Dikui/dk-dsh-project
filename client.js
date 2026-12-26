@@ -264,6 +264,8 @@
       'project.kindLabel': '项目类型',
       'project.code': '编号',
       'project.location': '地点',
+      'project.goal': '项目目标',
+      'project.phase': '当前阶段',
       'project.note': '简介',
       'space.tabs': '项目空间',
       'space.overview': '概览',
@@ -459,6 +461,10 @@
       'canvas.openRight': '在右栏打开',
       'canvas.linkTitle': '选择要关联的画布文档',
       'canvas.linked': '已关联画布',
+      'panorama.create': '生成全景画布',
+      'panorama.busy': '正在生成…',
+      'panorama.hint': '保存当前项目快照并打开。再次生成会追加历史版本。',
+      'panorama.saved': '全景画布已保存至作品库 · v{version}',
       'canvas.emptyDocs': '还没有画布文档，先到画布中心新建一个。',
       'record.links': '关联记录',
       'custom.title': '自定义模块',
@@ -720,6 +726,8 @@
       'project.kindLabel': 'Project type',
       'project.code': 'Code',
       'project.location': 'Location',
+      'project.goal': 'Project goal',
+      'project.phase': 'Current phase',
       'project.note': 'Summary',
       'space.tabs': 'Project space',
       'space.overview': 'Overview',
@@ -915,6 +923,10 @@
       'canvas.openRight': 'Open in right panel',
       'canvas.linkTitle': 'Pick a canvas document',
       'canvas.linked': 'Linked canvas',
+      'panorama.create': 'Generate panorama',
+      'panorama.busy': 'Generating…',
+      'panorama.hint': 'Save and open a project snapshot. Each run adds a new version.',
+      'panorama.saved': 'Panorama saved to library · v{version}',
       'canvas.emptyDocs': 'No canvas documents yet — create one in the Canvas center first.',
       'record.links': 'Related records',
       'custom.title': 'Modules',
@@ -1465,6 +1477,7 @@
     '.dkw-crumb{font-size:12px;color:var(--wb-muted)}',
     '.dkw-crumb button{border:0;background:none;color:var(--wb-accent);cursor:pointer;padding:0}',
     '.dkw-space-head{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}',
+    '.dkw-space-head>.dkw-grow{flex-basis:180px;overflow-wrap:anywhere}',
     '.dkw-space-head h1{margin:0;font-size:17px;font-weight:700}',
     '.dkw-actions-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
     '.dkw-table{width:100%;border-collapse:collapse;font-size:12px}',
@@ -1990,7 +2003,7 @@
       if (labels[key]) return tr(labels[key])
       if (key.indexOf('meta.') === 0) {
         var mk = key.slice(5)
-        var metaLabels = { priority: 'field.priority', tags: 'field.tags', code: 'project.code', projectKind: 'project.kind', location: 'project.location', hiddenModules: 'nav.custom' }
+        var metaLabels = { priority: 'field.priority', tags: 'field.tags', code: 'project.code', projectKind: 'project.kind', location: 'project.location', goal: 'project.goal', phase: 'project.phase', hiddenModules: 'nav.custom' }
         return metaLabels[mk] ? tr(metaLabels[mk]) : mk
       }
       return key
@@ -2280,6 +2293,8 @@
               { value: 'delivery', label: tr('project.kind.delivery') }, { value: 'internal', label: tr('project.kind.internal') }, { value: 'research', label: tr('project.kind.research') }, { value: 'marketing', label: tr('project.kind.marketing') }, { value: 'custom', label: tr('project.kind.custom') }
             ], onChange: function (v) { setMeta('projectKind', v) } })),
             activeKind === 'project' && h(Field, { label: tr('project.location') }, h(TextInput, { value: form.meta.location || '', onChange: function (v) { setMeta('location', v) } })),
+            activeKind === 'project' && h(Field, { label: tr('project.phase') }, h(TextInput, { value: form.meta.phase || '', onChange: v => setMeta('phase', v) })),
+            activeKind === 'project' && h(Field, { label: tr('project.goal'), span: true }, h(TextArea, { value: form.meta.goal || '', rows: 2, onChange: v => setMeta('goal', v) })),
             activeKind === 'project' && h(Field, { label: tr('space.members'), span: true }, h(MemberPicker, { records: records, value: form.members || [], onChange: function (v) { setField('members', v) } })),
             activeKind !== 'contact' && h(Field, { label: tr('field.detail'), span: true }, h(TextArea, { value: form.detail || '', placeholder: tr('detail.placeholder'), onChange: function (v) { setField('detail', v) } }))
           ),
@@ -3476,6 +3491,8 @@
       var [picking, setPicking] = useState(false)
       var [err, setErr] = useState('')
       var linked = asArray(metaOf(project).canvases)
+      var panorama = docs.find(function (d) { return d.panoramaProjectId === project.id })
+      var visible = panorama ? [panorama.docId].concat(linked.filter(id => id !== panorama.docId)) : linked
       useEffect(function () {
         callHost('list', {}).then(function (res) { setDocs(Array.isArray(res && res.items) ? res.items : []) }).catch(function (e) { setErr(e.message || String(e)) })
       }, [])
@@ -3493,24 +3510,24 @@
       docs.forEach(function (d) { byId[d.docId] = d })
       return h('div', { className: 'dkw-stack' },
         h('div', { className: 'dkw-card' },
-          h('h2', null, h('span', { className: 'dkw-grow' }, tr('canvas.linked') + ' · ' + linked.length),
+          h('h2', null, h('span', { className: 'dkw-grow' }, tr('canvas.linked') + ' · ' + visible.length),
             h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { setPicking(true); setErr('') } }, '＋ ' + tr('canvas.link'))),
           err && h('div', { className: 'dkw-tag', style: { color: 'var(--wb-red)' } }, err),
-          linked.length
-            ? linked.map(function (docId) {
+          visible.length
+            ? visible.map(function (docId) {
                 var d = byId[docId]
                 return h('div', { key: docId, className: 'dkw-card-item' },
                   h('div', { className: 'dkw-row' },
                     h('strong', { className: 'dkw-grow' }, d ? (d.title || d.docId) : docId),
                     props.onShowCanvas && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-primary', onClick: function () { props.onShowCanvas(docId) } }, tr('canvas.open')),
                     h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { if (props.onOpenCanvas) props.onOpenCanvas(docId) } }, tr('canvas.openRight')),
-                    h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-ghost', onClick: function () { unlink(docId) } }, tr('canvas.unlink'))),
+                    d !== panorama || !d ? h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-ghost', onClick: function () { unlink(docId) } }, tr('canvas.unlink')) : null),
                   h('div', { className: 'dkw-item-sub' }, d ? (d.kind + ' · v' + d.version + ' · ' + fmtDate(d.updatedAt)) : tr('common.unknown')))
               })
             : h('div', { className: 'dkw-muted', style: { fontSize: '12px' } }, tr('canvas.none'))),
         picking && h(Modal, { title: tr('canvas.linkTitle'), onClose: function () { setPicking(false) } },
           docs.length ? docs.map(function (d) {
-            var has = linked.indexOf(d.docId) >= 0
+            var has = visible.indexOf(d.docId) >= 0
             return h('button', { key: d.docId, type: 'button', className: 'dkw-itemrow', disabled: has, onClick: function () { link(d.docId) } },
               h('div', { className: 'dkw-item-main' }, h('div', { className: 'dkw-item-title' }, d.title || d.docId), h('div', { className: 'dkw-item-sub' }, d.kind + ' · v' + d.version)),
               has && h('span', { className: 'dkw-pill dkw-pill-green' }, tr('canvas.linked')))
@@ -3544,6 +3561,21 @@
       var [tab, setTab] = useState('overview')
       var [editing, setEditing] = useState(null)
       var [createKind, setCreateKind] = useState(null)
+      var [generating, setGenerating] = useState(false)
+      var [panoramaError, setPanoramaError] = useState('')
+      async function generatePanorama() {
+        if (generating) return
+        setGenerating(true); setPanoramaError('')
+        try {
+          var saved = await projectCall('panorama', { projectId: projectId, lang: lang })
+          var current = props.api.store.get()
+          if (current.projectId !== projectId || current.view.name !== 'space') return
+          var open = props.onShowCanvas || props.onOpenCanvas
+          if (open) open(saved.docId)
+          else toast(tr('panorama.saved', { version: saved.version }))
+        } catch (e) { setPanoramaError(e.message || String(e)) }
+        finally { setGenerating(false) }
+      }
       if (!project) {
         return h('div', { className: 'dkw-page' },
           h('div', { className: 'dkw-page-narrow' },
@@ -3648,10 +3680,12 @@
               h('h1', null, project.title || project.id),
               h('small', null, (meta.code ? meta.code + ' · ' : '') + (owner ? tr('space.owner') + ' ' + owner : ''))),
             h('div', { className: 'dkw-actions-row' },
+              h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-primary', title: tr('panorama.hint'), disabled: generating, onClick: generatePanorama }, tr(generating ? 'panorama.busy' : 'panorama.create')),
               h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { setEditing(project) } }, tr('common.edit')),
               project.status === 'archived'
                 ? h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.api.transition(project, 'active').catch(function (e) { toast(e.message) }) } }, statusLabel('active'))
                 : h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-ghost', onClick: function () { props.api.transition(project, 'archived').catch(function (e) { toast(e.message) }) } }, statusLabel('archived')))),
+          panoramaError && h('div', { className: 'dkw-banner dkw-banner-err dkw-error-banner', role: 'alert' }, panoramaError),
           h('div', { className: 'dkw-pager' }, tabs.map(function (t) {
             return h('button', { key: t[0], type: 'button', className: 'dkw-tab', 'aria-selected': tab === t[0], onClick: function () { setTab(t[0]) } }, t[1])
           })),
@@ -3746,7 +3780,7 @@
       else if (viewName === 'rules') body = h(RulesView, common)
       else if (viewName === 'reports') body = h(ReportsView, common)
       else if (viewName === 'custom') body = h(CustomView, common)
-      else if (viewName === 'space') body = h(SpaceView, common)
+      else if (viewName === 'space') body = h(SpaceView, { ...common, key: projectId })
       else {
         // Retired views must fall back consistently in the body, header and navigation.
         viewName = 'dashboard'

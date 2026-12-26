@@ -726,6 +726,33 @@ test('a group version conflict fetches the latest snapshot before rejecting the 
   assert.equal(snap.error, null)
 })
 
+test('panorama button handles failures, opens only the requested canvas and ignores stale navigation', async () => {
+  const backend = createProjectBackend({ records: [{ id: 'p', kind: 'project', title: '甲', status: 'active' }] })
+  const opened = [], calls = []
+  const h = openWorkbench({ fetch: async (url, options) => {
+    const { input } = JSON.parse(options.body)
+    if (input.op !== 'panorama') return backend.fetch(url, options)
+    calls.push(input)
+    return { ok: true, json: async () => calls.length === 1 ? { ok: false, error: { message: '保存失败' } } : { ok: true, result: { docId: 'saved', version: 1 } } }
+  } })
+  await h.props.api.refresh()
+  h.props.onShowCanvas = id => opened.push(id)
+  collect(h.renderRoot().nav, el => el.type === 'button' && el.props.title === '甲')[0].props.onClick()
+  const button = () => collect(h.renderView().tree, el => el.type === 'button' && el.props.title === h.dict['panorama.hint'])[0]
+  const first = button().props.onClick()
+  assert.equal(button().props.disabled, true)
+  await first
+  assert.match(textOf(h.renderView().tree), /保存失败/)
+  assert.deepEqual(opened, [])
+  await button().props.onClick()
+  assert.deepEqual(calls[1], { op: 'panorama', projectId: 'p', lang: 'zh' })
+  assert.deepEqual(opened, ['saved'])
+  const late = button().props.onClick()
+  h.props.api.setView({ name: 'dashboard' })
+  await late
+  assert.deepEqual(opened, ['saved'])
+})
+
 test('project navigation shows collapsible custom groups and active project entries, entering a project space', async () => {
   const backend = createProjectBackend({
     records: [

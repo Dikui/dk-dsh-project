@@ -78,7 +78,7 @@ export async function apply(ctx, config = {}) {
   await ctx.sessionProjections.register(canvasThread)
   const settings = isRecord(config) ? config : {}
   const store = createCanvasStore({ root: settings.root })
-  const projects = createProjectRuntime(ctx, store.rootDir, settings)
+  const projects = createProjectRuntime(ctx, store.rootDir, settings, store)
   ctx.effect(() => {
     projects.start()
     return () => projects.close()

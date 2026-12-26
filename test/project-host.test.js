@@ -38,6 +38,18 @@ async function launch(root) {
   return {tools, skills, call, async close() { for (const fn of stops.splice(0).reverse()) await fn() }}
 }
 
+test('panorama RPC and agent both save versions into the registered Canvas library', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'project-canvas-'))
+  const app = await launch(root)
+  t.after(async () => { await app.close(); await rm(root, { recursive: true, force: true }) })
+  const { record: { id: projectId } } = await app.call({ op: 'create', record: { kind: 'project', title: '全景' } })
+  const first = await app.call({ op: 'panorama', projectId })
+  const second = await app.tools.project_panorama({ projectId }, { agent: { id: 'chat-1' } })
+  const { items } = await app.tools.canvas_list({}, { agent: { id: 'chat-1' } })
+  assert.equal(items.length, 1)
+  assert.deepEqual([items[0].docId, second.docId, second.version], [first.docId, first.docId, 2])
+})
+
 test('project listings are lossless JSON even without optional fields', async t => {
   const root = await mkdtemp(join(tmpdir(), 'project-list-'))
   const app = await launch(root)

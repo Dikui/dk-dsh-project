@@ -167,6 +167,7 @@ export function createCanvasStore(options = {}) {
         kind: meta.kind,
         version: meta.version,
         versionCount: Array.isArray(meta.versions) ? meta.versions.length : 1,
+        ...(meta.panoramaProjectId && { panoramaProjectId: meta.panoramaProjectId }),
         sourcePath: meta.sourcePath || null,
         stateFilePath: meta.stateFilePath || join(docDir(meta.docId), 'state.json'),
         storageKeys: Object.keys(storage),
@@ -191,7 +192,7 @@ export function createCanvasStore(options = {}) {
   /**
    * Open or create/update a Canvas document from inline content or an existing local file.
    */
-  function openOrSaveDoc(input = {}) {
+  function openOrSaveDoc(input = {}, panoramaProjectId) {
     return serialize(async () => {
       let {
         docId,
@@ -227,6 +228,10 @@ export function createCanvasStore(options = {}) {
         : slugifyDocId(docId || filename || title || 'canvas-app')
 
       const existing = await readMeta(resolvedDocId)
+      // Only the project runtime can assign provenance. Check under the write lock.
+      if (panoramaProjectId && existing && (existing.panoramaProjectId !== panoramaProjectId || existing.sourcePath)) {
+        throw new Error('全景画布标识已被其他作品占用，未覆盖原件')
+      }
       if (input.createOnly && existing) throw new Error('画布已存在，请重新新建')
       if (input.expectedVersion !== undefined && input.expectedVersion !== existing?.version) throw new Error('版本已变化，请先导出草稿再刷新')
       if (content === undefined && existing) {
@@ -315,6 +320,7 @@ export function createCanvasStore(options = {}) {
 
       const meta = {
         docId: resolvedDocId,
+        panoramaProjectId: panoramaProjectId || existing?.panoramaProjectId,
         title: resolvedTitle,
         filename: resolvedFilename,
         kind: resolvedKind,
@@ -329,7 +335,8 @@ export function createCanvasStore(options = {}) {
       }
       await atomicWriteJson(join(dir, 'meta.json'), meta)
       if (sessionId) await bindSessionDoc(sessionId, resolvedDocId)
-      const event = bumpEvent('open', resolvedDocId, sessionId, { version: versionNum, title: resolvedTitle })
+      // The project page navigates directly; don't also pop out every session's sidebar.
+      const event = bumpEvent(panoramaProjectId && !sessionId ? 'panorama' : 'open', resolvedDocId, sessionId, { version: versionNum, title: resolvedTitle })
 
       return {
         docId: resolvedDocId,
