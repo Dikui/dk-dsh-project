@@ -1,17 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { apply, Config } from '../host.js'
-import { canvasThread } from '../src/thread.js'
+import { projectThread } from '../src/thread.js'
 
 test('project assistant thread preserves scope and excludes ordinary and private messages', () => {
   const user = text => ({type:'user/message',data:{content:[{type:'text', text}]}})
-  const rows = canvasThread.apply([], user('[Project:cs] context\n谁负责发货？'))
-  const next = canvasThread.apply(rows, {type:'assistant/message',data:{message:{content:[{type:'reasoning',text:'private'},{type:'text',text:'张三'}]}}})
-  assert.deepEqual(canvasThread.stateSchema.parse(canvasThread.apply(next,user('普通消息'))), [
-    {doc:'', project:'cs', question:'谁负责发货？', answer:'张三', done:true},
+  const rows = projectThread.apply([], user('[Project:cs] context\n谁负责发货？'))
+  const next = projectThread.apply(rows, {type:'assistant/message',data:{message:{content:[{type:'reasoning',text:'private'},{type:'text',text:'张三'}]}}})
+  assert.deepEqual(projectThread.stateSchema.parse(projectThread.apply(next,user('普通消息'))), [
+    {project:'cs', question:'谁负责发货？', answer:'张三', done:true},
   ])
 })
 
@@ -38,16 +38,38 @@ async function launch(root) {
   return {tools, skills, call, async close() { for (const fn of stops.splice(0).reverse()) await fn() }}
 }
 
-test('panorama RPC and agent both save versions into the registered Canvas library', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'project-canvas-'))
+test('only project tools and the project skill are registered', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'project-tools-'))
   const app = await launch(root)
   t.after(async () => { await app.close(); await rm(root, { recursive: true, force: true }) })
-  const { record: { id: projectId } } = await app.call({ op: 'create', record: { kind: 'project', title: '全景' } })
-  const first = await app.call({ op: 'panorama', projectId })
-  const second = await app.tools.project_panorama({ projectId }, { agent: { id: 'chat-1' } })
-  const { items } = await app.tools.canvas_list({}, { agent: { id: 'chat-1' } })
-  assert.equal(items.length, 1)
-  assert.deepEqual([items[0].docId, second.docId, second.version], [first.docId, first.docId, 2])
+  assert.deepEqual(Object.keys(app.tools).sort(), ['project_collect', 'project_query', 'project_report', 'project_write'])
+  assert.deepEqual(Object.keys(app.skills), ['project-assistant'])
+  assert.doesNotMatch(app.skills['project-assistant'].content, /canvas|panorama|画布|全景/i)
+})
+
+test('default startup reuses the existing project database without touching old documents', async t => {
+  const home = await mkdtemp(join(tmpdir(), 'project-upgrade-'))
+  const previous = process.env.DSH_HOME
+  let app
+  t.after(async () => {
+    if (previous === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = previous
+    await app?.close()
+    await rm(home, { recursive: true, force: true })
+  })
+  process.env.DSH_HOME = home
+  const root = join(home, 'dk-dsh-canvas')
+  const doc = join(root, 'docs', 'old', 'state.json')
+  await mkdir(join(root, 'docs', 'old'), { recursive: true })
+  await writeFile(doc, '{"old":true}')
+  app = await launch(root)
+  const { record } = await app.call({ op: 'create', record: { kind: 'project', title: '原项目', meta: { canvases: ['old'] } } })
+  await app.close()
+  app = await launch()
+  const { records } = await app.tools.project_query({ id: record.id })
+  assert.equal(records[0].title, '原项目')
+  assert.deepEqual(records[0].meta.canvases, ['old'])
+  assert.equal(await readFile(doc, 'utf8'), '{"old":true}')
 })
 
 test('project listings are lossless JSON even without optional fields', async t => {
@@ -116,8 +138,6 @@ test('Tools ↔ workbench: supplier update, approval, cross-session query, repor
   let app = await launch(root)
   t.after(async () => { await app.close(); await rm(root,{recursive:true,force:true}) })
   assert.ok(app.skills['project-assistant'].content.includes('project_query'))
-  assert.ok(app.skills['canvas-builder'])
-  assert.ok(app.tools.canvas_list)
   const {project_write: write, project_query: query, project_collect: collect, project_report: report} = app.tools
   const create = async record => (await write({op:'create',record})).record
   const owner = await create({kind:'contact',title:'张三'})

@@ -3,15 +3,13 @@ import { createProjectStore } from './project-store.js'
 import { createProjectBot } from './project-bot.js'
 import { createProjectAutomation } from './project-automation.js'
 import { projectReport } from './project-reports.js'
-import { generatePanorama } from './project-panorama.js'
-import { createCanvasStore } from './store.js'
 
 const recordOps = ['create', 'update', 'transition', 'convert']
 const groupOps = ['groupCreate', 'groupRename', 'groupDelete', 'groupReorder']
 const writeOps = [...recordOps, ...groupOps]
 
 // The bridge and tools share the same operations. Never take the caller identity from JSON.
-export function createProjectRuntime(ctx, root, settings = {}, canvas = createCanvasStore({ root })) {
+export function createProjectRuntime(ctx, root, settings = {}) {
   const store = createProjectStore({ root })
   const bot = createProjectBot({ ctx, store, getBackend: () => settings.enableBotDelivery === true ? ctx.get?.('dkBots') : undefined })
   const automation = createProjectAutomation({ store, send: message => bot.send(message, { retryFailed: true }),
@@ -32,8 +30,6 @@ export function createProjectRuntime(ctx, root, settings = {}, canvas = createCa
       if (closed) throw new Error('项目工作台已关闭')
       const args = { ...input, actor }
       switch (args.op) {
-        case 'panorama':
-          return generatePanorama(store, canvas, args.projectId, args.lang, actor === 'agent' ? args.sessionId : undefined)
         case 'collect': return bot.receive(args.message, { reply: false })
         case 'channels': return bot.status()
         case 'report':
@@ -52,7 +48,7 @@ export function createProjectRuntime(ctx, root, settings = {}, canvas = createCa
 
 export function projectSkill() {
   return {
-    name: 'project-assistant', source: 'runtime', provider: 'dk-dsh-canvas',
+    name: 'project-assistant', source: 'runtime', provider: 'dk-dsh-project',
     description: '通过项目工作台管理项目、联系人、任务与事项，整理会议和项目动态，设置跟进、规则并生成进度报告。',
     invocation: { modelInvocable: true, userInvocable: true },
     content: readFileSync(new URL('../skills/project-assistant.md', import.meta.url), 'utf8'),
@@ -87,11 +83,6 @@ function summary(row) {
 
 export function projectTools(runtime) {
   return [
-    tool('project_panorama', '生成单个项目的全景快照并打开画布。再次生成追加版本，不修改项目。', {
-      projectId, lang: { type: 'string', enum: ['zh', 'en'] },
-    }, ['projectId'], async ({ projectId, lang }, exec) => runtime.dispatch({
-      op: 'panorama', projectId, lang, sessionId: exec?.agent?.session?.id ?? exec?.session?.id ?? exec?.agent?.id,
-    }, 'agent')),
     tool('project_collect', '把获准采集的 Bot 消息登记到项目，不自动回复。渠道不明时先询问，不虚构来源。', {
       channel: str, chatKey: str, messageId: str, senderId: str, text: str, replyTo: str, projectId,
     }, ['channel','chatKey','messageId','senderId','text'], async message => runtime.receive(message)),

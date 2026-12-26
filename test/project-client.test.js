@@ -270,10 +270,10 @@ function openWorkbench(options = {}) {
   const { ctx, registrations, localeDictionaries } = makeCtx()
   loaded.plugin.apply(ctx)
   const { type: Workbench, props } = registrations.find(r => r.def.name === 'main' && r.def.key === 'project-workspace').component()
-  const dict = localeDictionaries.find(item => item.ns === 'dk-dsh-canvas').dict.zh
+  const dict = localeDictionaries.find(item => item.ns === 'dk-dsh-project').dict.zh
   const renderRoot = () => {
     loaded.hooks.cursor = 0
-    const root = Workbench({ ...props, mode: 'full' })
+    const root = Workbench(props)
     return { root, main: root.children[1].children[1], nav: root.children[1].children[0] }
   }
   const renderView = () => {
@@ -325,66 +325,63 @@ test('only Project appears in the sidebar and opens the full workbench in both l
     assert.equal(meta.title, 'Project')
   }
   const main = registrations.find(r => r.def.name === 'main' && r.def.key === rows[0].def.id)
-  assert.equal(main.component().props.mode, 'full')
+  assert.ok(main.component().props.api)
 })
 
-test('Canvas main and right-sidebar surfaces remain available without a second sidebar row', () => {
-  const { plugin } = loadClient()
-  const { ctx, registrations } = makeCtx()
-  plugin.apply(ctx)
-
-  const mainKeys = registrations.filter(r => r.def.name === 'main').map(r => r.def.key)
-  assert.ok(mainKeys.includes('project-workspace'), 'workbench main panel must be registered')
-  assert.ok(mainKeys.includes('dk-dsh-canvas'), 'canvas main panel must stay registered')
-
-  const kinds = registrations.filter(r => r.def.name === 'sidebar.right.pane.tab').map(r => r.def.key)
-  assert.ok(kinds.includes('dk-dsh-canvas/tab'), 'right-sidebar canvas tab must stay registered')
+test('only the project workbench is mounted, without extra tabs or shortcuts', () => {
+  const { ctx, registrations, tabs, shortcuts } = makeCtx()
+  loadClient().plugin.apply(ctx)
+  assert.deepEqual(registrations.filter(r => r.def.name === 'main').map(r => r.def.key), ['project-workspace'])
+  assert.ok(!registrations.some(r => r.def.name.startsWith('sidebar.right.')))
+  assert.deepEqual(tabs, [])
+  assert.deepEqual(shortcuts, [])
 })
 
-test('client keeps the canvas bridge URL and both locale dictionaries', () => {
+test('client keeps the existing project bridge URL and both locale dictionaries', () => {
   assert.ok(clientSource.includes("BRIDGE_URL = '/api/dk-dsh-canvas/dispatch'"))
   assert.ok(clientSource.includes("action: 'project'"), 'project RPC must go through the existing bridge')
   assert.ok(clientSource.includes("op: 'snapshot'") || clientSource.includes("projectCall('snapshot'"))
   assert.ok(clientSource.includes('x-dk-dsh-canvas'))
   const { ctx, localeDictionaries } = makeCtx()
   loadClient().plugin.apply(ctx)
-  const { dict } = localeDictionaries.find(d => d.ns === 'dk-dsh-canvas')
+  const { dict } = localeDictionaries.find(d => d.ns === 'dk-dsh-project')
   for (const lang of ['zh', 'en']) {
     for (const key of ['nav.dashboard', 'nav.projects', 'nav.tasks', 'nav.inbox', 'nav.confirm', 'nav.people', 'nav.followup', 'nav.rules', 'nav.reports', 'nav.custom', 'ws.live', 'record.links']) {
       assert.ok(dict[lang][key], `${lang} locale key ${key} must exist`)
     }
     assert.equal(dict[lang]['nav.assistant'], undefined)
+    assert.doesNotMatch(JSON.stringify(dict[lang]), /canvas|panorama|画布|全景/i)
   }
 })
 
-test('both Project layouts keep project spaces accessible without an assistant entry', () => {
+test('project spaces remain accessible without assistant or canvas controls', () => {
   const { plugin, hooks } = loadClient()
   const { ctx, registrations } = makeCtx()
   plugin.apply(ctx)
   const { type: Workbench, props } = registrations.find(r => r.def.key === 'project-workspace').component()
   const project = { id: 'p', kind: 'project', status: 'active', title: '示例项目' }
   props.api.store.set({ loaded: true, records: [project] })
-  for (const mode of ['full', 'compact']) {
-    const render = () => {
-      hooks.cursor = 0
-      return Workbench({ ...props, mode }).children[1].children
-    }
-    const [nav] = render()
-    const [, groups, spaces] = nav.children
-    assert.deepEqual(Array.from(groups, group => group.children[0].children[0]), ['工作空间', '协作管理'])
-    assert.ok(groups.every(group => group.children[1].every(button => button.props.title !== '项目助理')))
-    const [entry] = collect(spaces, el => el.type === 'button' && el.props.title === project.title)
-    assert.ok(entry, 'active project is reachable from the grouped project navigation')
-    assert.equal(entry.props.title, project.title)
-    entry.props.onClick()
-    const [, main] = render()
-    const header = main.children[0]
-    const space = main.children.find(child => child && typeof child.type === 'function')
-    assert.ok(space, 'project workspace body is rendered')
-    assert.equal(header.children[0].children[0].children[0], project.title)
-    const projectPage = space.type(space.props)
-    assert.doesNotMatch(JSON.stringify([header, projectPage]), /项目助理|nav\.assistant|assistant\.title/)
+  const render = () => {
+    hooks.cursor = 0
+    return Workbench(props).children[1].children
   }
+  const [nav] = render()
+  const [, groups, spaces] = nav.children
+  assert.deepEqual(Array.from(groups, group => group.children[0].children[0]), ['工作空间', '协作管理'])
+  assert.ok(groups.every(group => group.children[1].every(button => button.props.title !== '项目助理')))
+  const [entry] = collect(spaces, el => el.type === 'button' && el.props.title === project.title)
+  assert.ok(entry, 'active project is reachable from the grouped project navigation')
+  assert.equal(entry.props.title, project.title)
+  entry.props.onClick()
+  const [, main] = render()
+  const header = main.children[0]
+  const space = main.children.find(child => child && typeof child.type === 'function')
+  assert.ok(space, 'project workspace body is rendered')
+  assert.equal(header.children[0].children[0].children[0], project.title)
+  const projectPage = space.type(space.props)
+  assert.doesNotMatch(JSON.stringify([header, projectPage]), /项目助理|nav\.assistant|assistant\.title|画布|全景|panorama|canvas/i)
+  const tabs = collect(projectPage, el => el.props?.className === 'dkw-tab')
+  assert.deepEqual(tabs.map(tab => tab.props.key), ['overview', 'tasks', 'people', 'followup', 'logs', 'rules', 'more'])
 })
 
 test('a retired assistant view falls back to the dashboard with its matching title', () => {
@@ -405,38 +402,6 @@ test('a retired assistant view falls back to the dashboard with its matching tit
   assert.equal(header.children[0].children[0].children[0], '工作台')
 })
 
-test('right-sidebar project tab reuses the shared workbench store and exposes a Canvas switch', () => {
-  assert.ok(clientSource.includes('RightSidebarCanvasBody'))
-  assert.ok(clientSource.includes("section === 'project'"), 'right tab must render the project view')
-})
-
-test('Project opens a document in the main Canvas and returns without changing the right tab', () => {
-  const { plugin, hooks } = loadClient()
-  const { ctx, registrations } = makeCtx()
-  const opened = []
-  ctx.sidebarRight.openTab = (kind, options) => opened.push([kind, options.params.docId])
-  plugin.apply(ctx)
-  const workbench = registrations.find(r => r.def.name === 'main' && r.def.key === 'project-workspace')
-  const canvas = registrations.find(r => r.def.name === 'main' && r.def.key === 'dk-dsh-canvas')
-  const render = () => { hooks.cursor = 0; return workbench.component() }
-  const project = render()
-  project.props.onShowCanvas('doc-a')
-  const [strip, header, surface] = render().children
-  assert.equal(strip.props.className, 'dkw-window-strip')
-  assert.equal(strip.props['data-window-drag'], '')
-  assert.equal(surface.type, canvas.component().type)
-  assert.equal(surface.props.initialDocId, 'doc-a')
-  const back = header.children[0]
-  assert.equal(back.children[0], '← Project')
-  back.props.onClick()
-  assert.equal(render().type, project.type)
-  assert.deepEqual(opened, [])
-  render().props.onOpenCanvas('doc-b')
-  assert.deepEqual(opened, [['canvas', 'doc-b']])
-  assert.equal(render().type, project.type)
-})
-
-
 test('workbench component renders with the shared store and does not reference out-of-scope hooks', async () => {
   const { plugin, React } = loadClient()
   const { ctx, registrations } = makeCtx()
@@ -451,8 +416,7 @@ test('workbench component renders with the shared store and does not reference o
   const workbench = element.type
   const full = workbench(element.props)
   assert.equal(full.children[0].props.className, 'dkw-window-strip')
-  const compact = workbench({ ...element.props, mode: 'compact' })
-  assert.equal(compact.children.some(child => child?.props?.className === 'dkw-window-strip'), false)
+  assert.equal(full.children[0].props['data-window-drag'], '')
 })
 
 test('rule editor normalises automation meta fields (projectId, trigger.recordId, everyMs, action.period)', () => {
@@ -724,33 +688,6 @@ test('a group version conflict fetches the latest snapshot before rejecting the 
   assert.equal(snap.groupsVersion, 4)
   assert.deepEqual(snap.groups.map(group => group.id), ['g2', 'g1'])
   assert.equal(snap.error, null)
-})
-
-test('panorama button handles failures, opens only the requested canvas and ignores stale navigation', async () => {
-  const backend = createProjectBackend({ records: [{ id: 'p', kind: 'project', title: '甲', status: 'active' }] })
-  const opened = [], calls = []
-  const h = openWorkbench({ fetch: async (url, options) => {
-    const { input } = JSON.parse(options.body)
-    if (input.op !== 'panorama') return backend.fetch(url, options)
-    calls.push(input)
-    return { ok: true, json: async () => calls.length === 1 ? { ok: false, error: { message: '保存失败' } } : { ok: true, result: { docId: 'saved', version: 1 } } }
-  } })
-  await h.props.api.refresh()
-  h.props.onShowCanvas = id => opened.push(id)
-  collect(h.renderRoot().nav, el => el.type === 'button' && el.props.title === '甲')[0].props.onClick()
-  const button = () => collect(h.renderView().tree, el => el.type === 'button' && el.props.title === h.dict['panorama.hint'])[0]
-  const first = button().props.onClick()
-  assert.equal(button().props.disabled, true)
-  await first
-  assert.match(textOf(h.renderView().tree), /保存失败/)
-  assert.deepEqual(opened, [])
-  await button().props.onClick()
-  assert.deepEqual(calls[1], { op: 'panorama', projectId: 'p', lang: 'zh' })
-  assert.deepEqual(opened, ['saved'])
-  const late = button().props.onClick()
-  h.props.api.setView({ name: 'dashboard' })
-  await late
-  assert.deepEqual(opened, ['saved'])
 })
 
 test('project navigation shows collapsible custom groups and active project entries, entering a project space', async () => {

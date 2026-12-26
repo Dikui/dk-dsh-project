@@ -5,15 +5,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { apply } from '../host.js'
 
-test('Canvas uses a shared /api POST route for list, open and poll', async t => {
-  const root = mkdtempSync(join(tmpdir(), 'canvas-bridge-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
-  let route
+test('the existing bridge accepts only project requests and rejects retired operations', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'project-bridge-'))
+  t.after(async () => { await close?.(); rmSync(root, { recursive: true, force: true }) })
+  let route, close
   const ctx = {
-    sessionProjections: { async register(unit) { assert.equal(unit.key, 'dk-dsh-canvas.thread') } },
+    sessionProjections: { async register(unit) { assert.equal(unit.key, 'dk-dsh-project.thread') } },
     connection: { fetch: { register(r) { route = r } } },
     inject([name], fn) { if (name === 'connection') fn(this) },
-    effect(fn) { fn() },
+    effect(fn) { const stop = fn(); if (typeof stop === 'function') close = stop },
   }
   await apply(ctx, { root })
   assert.equal(route.path, '/api/dk-dsh-canvas/dispatch')
@@ -24,12 +24,16 @@ test('Canvas uses a shared /api POST route for list, open and poll', async t => 
     method: 'POST', headers: { 'content-type': 'application/json', 'x-dk-dsh-canvas': marker, origin: 'http://example.test' },
     body: JSON.stringify({ action, input }),
   }))
-  assert.equal((await call('list', {}, '0')).status, 403)
-  for (const action of ['list', 'open', 'poll', 'list']) {
-    const res = await call(action, action === 'open' ? { docId: 'sample', filename: 'sample.html', content: '<html><body>Sample</body></html>' } : {})
-    const data = await res.json()
-    assert.equal(res.status, 200, JSON.stringify(data.error))
-    assert.equal(data.ok, true)
+  assert.equal((await call('project', { op: 'snapshot' }, '0')).status, 403)
+  const snapshot = await call('project', { op: 'snapshot' })
+  assert.equal(snapshot.status, 200)
+  assert.deepEqual((await snapshot.json()).result.records, [])
+  for (const action of ['poll', 'list', 'open', 'patch', 'read', 'restoreVersion', 'writeState', 'readState', 'exportFile', 'delete']) {
+    const res = await call(action)
+    assert.equal(res.status, 400)
+    assert.equal((await res.json()).error.message, `不支持的操作：${action}`)
   }
-  assert.equal((await (await call('list')).json()).result.items.length, 1)
+  const panorama = await call('project', { op: 'panorama' })
+  assert.equal(panorama.status, 400)
+  assert.equal((await panorama.json()).error.message, '不支持的项目操作')
 })

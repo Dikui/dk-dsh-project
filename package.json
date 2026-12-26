@@ -1,9 +1,9 @@
 {
   "name": "dk-dsh-project",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "private": true,
   "type": "module",
-  "description": "AI project management for DeepSeek Harness: shared project records, follow-ups, reports and an integrated Canvas workspace.",
+  "description": "Project management for DeepSeek Harness: shared project records, tasks, follow-ups and reports.",
   "engines": {
     "node": ">=22.19.0",
     "dsh": ">=0.2.2-rc.1 <0.4.0"
@@ -26,7 +26,7 @@
     "CONTRACT.md"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check host.js && node --check client.js && node --check src/store.js && node --check src/check-canvas.js && node --check src/sandbox-runtime.js && node --test test/*.test.js",
+    "check": "node --check index.js && node --check host.js && node --check client.js && node --check src/project-store.js && node --check src/project-runtime.js && node --test test/*.test.js",
     "test": "node --test test/*.test.js"
   },
   "dsh": {
@@ -37,11 +37,7 @@
       "platform": "web",
       "immediately": true,
       "inject": [
-        "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-sidebar-right",
-        "@deepseek-ai/dsh-client-ui-session",
-        "@deepseek-ai/dsh-client-ui-chat",
-        "@deepseek-ai/dsh-client-ui-conversation"
+        "@deepseek-ai/dsh-client-locale"
       ]
     }
   },
