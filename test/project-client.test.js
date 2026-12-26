@@ -163,9 +163,58 @@ test('client keeps the canvas bridge URL and both locale dictionaries', () => {
   assert.ok(clientSource.includes("action: 'project'"), 'project RPC must go through the existing bridge')
   assert.ok(clientSource.includes("op: 'snapshot'") || clientSource.includes("projectCall('snapshot'"))
   assert.ok(clientSource.includes('x-dk-dsh-canvas'))
-  for (const key of ['nav.dashboard', 'nav.projects', 'nav.tasks', 'nav.inbox', 'nav.confirm', 'nav.people', 'nav.followup', 'nav.rules', 'nav.reports', 'nav.assistant']) {
-    assert.ok(clientSource.includes(`'${key}'`), `locale key ${key} must exist`)
+  const { ctx, localeDictionaries } = makeCtx()
+  loadClient().plugin.apply(ctx)
+  const { dict } = localeDictionaries.find(d => d.ns === 'dk-dsh-canvas')
+  for (const lang of ['zh', 'en']) {
+    for (const key of ['nav.dashboard', 'nav.projects', 'nav.tasks', 'nav.inbox', 'nav.confirm', 'nav.people', 'nav.followup', 'nav.rules', 'nav.reports', 'nav.custom', 'ws.live', 'record.links']) {
+      assert.ok(dict[lang][key], `${lang} locale key ${key} must exist`)
+    }
+    assert.equal(dict[lang]['nav.assistant'], undefined)
   }
+})
+
+test('both Project layouts keep project spaces accessible without an assistant entry', () => {
+  const { plugin, hooks } = loadClient()
+  const { ctx, registrations } = makeCtx()
+  plugin.apply(ctx)
+  const { type: Workbench, props } = registrations.find(r => r.def.key === 'project-workspace').component()
+  const project = { id: 'p', kind: 'project', status: 'active', title: '示例项目' }
+  props.api.store.set({ loaded: true, records: [project] })
+  for (const mode of ['full', 'compact']) {
+    const render = () => {
+      hooks.cursor = 0
+      return Workbench({ ...props, mode }).children[1].children
+    }
+    const [nav] = render()
+    const [, groups, spaces] = nav.children
+    assert.deepEqual(Array.from(groups, group => group.children[0].children[0]), ['工作空间', '协作管理'])
+    assert.ok(groups.every(group => group.children[1].every(button => button.props.title !== '项目助理')))
+    const [entry] = spaces.children[1]
+    assert.equal(entry.props.title, project.title)
+    entry.props.onClick()
+    const [, main] = render()
+    const [header, space] = main.children
+    assert.equal(header.children[0].children[0].children[0], project.title)
+    const projectPage = space.type(space.props)
+    assert.doesNotMatch(JSON.stringify([header, projectPage]), /项目助理|nav\.assistant|assistant\.title/)
+  }
+})
+
+test('a retired assistant view falls back to the dashboard with its matching title', () => {
+  const { plugin, hooks } = loadClient()
+  const { ctx, registrations } = makeCtx()
+  plugin.apply(ctx)
+  const { type: Workbench, props } = registrations.find(r => r.def.key === 'project-workspace').component()
+  const render = () => {
+    hooks.cursor = 0
+    return Workbench(props).children[1].children[1].children
+  }
+  const [, dashboard] = render()
+  props.api.setView({ name: 'assistant' })
+  const [header, body] = render()
+  assert.equal(body.type, dashboard.type)
+  assert.equal(header.children[0].children[0].children[0], '工作台')
 })
 
 test('right-sidebar project tab reuses the shared workbench store and exposes a Canvas switch', () => {
