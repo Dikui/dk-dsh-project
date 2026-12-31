@@ -45,6 +45,67 @@ function transition(store, id, status, extra = {}) {
 
 const APPROVAL_KINDS = new Set(['decision', 'change'])
 
+test('task trash hides records from normal reads and restores the original workflow and history', () => withStore(store => {
+  const p = project(store)
+  const t = task(store, p.id, 'discardable')
+  const current = transition(store, t.id, 'doing')
+  const del = { op: 'taskDelete', id: t.id, version: current.version, requestId: 'trash' }
+  expectCode(() => store.dispatch({ ...del, version: undefined }), 'VALIDATION')
+  expectCode(() => store.dispatch({ ...del, version: 1 }), 'VERSION_CONFLICT')
+  expectCode(() => store.dispatch({ ...del, id: p.id, version: 1 }), 'VALIDATION')
+  const result = store.dispatch(del)
+  assert.deepEqual(store.dispatch(del), result)
+  expectCode(() => store.dispatch({ ...del, id: 'other' }), 'REQUEST_CONFLICT')
+  assert.equal(store.dispatch({ op: 'snapshot', kind: 'task' }).records.length, 0)
+  assert.equal(store.dispatch({ op: 'search', query: t.title }).records.length, 0)
+  const [removed] = store.dispatch({ op: 'snapshot', kind: 'task', includeDeleted: true }).records
+  assert.ok(removed.deletedAt)
+  assert.equal(removed.version, 3)
+  expectCode(() => transition(store, t.id, 'review'), 'NOT_FOUND')
+  expectCode(() => task(store, p.id, 'new', { dependsOn: [t.id] }), 'INVALID_REFERENCE')
+  expectCode(() => store.dispatch({ op: 'taskRestore', id: t.id, version: 2 }), 'VERSION_CONFLICT')
+  const restored = store.dispatch({ op: 'taskRestore', id: t.id, version: 3 }).record
+  assert.equal(restored.status, 'doing')
+  assert.equal(restored.version, 4)
+  assert.equal(restored.deletedAt, undefined)
+  const [row] = store.dispatch({ op: 'snapshot', kind: 'task', trace: true }).records
+  assert.deepEqual(row.trace.slice(-2).map(e => e.op), ['taskDelete', 'taskRestore'])
+}))
+
+test('deleting a task never cascades to children, dependents or automation rules', () => withStore(store => {
+  const p = project(store)
+  const t = task(store, p.id, 'parent')
+  const remove = r => store.dispatch({ op: 'taskDelete', id: r.id, version: r.version })
+  const child = task(store, p.id, 'child', { parentId: t.id })
+  expectCode(() => remove(t), 'TASK_IN_USE')
+  remove(child)
+  const next = task(store, p.id, 'next', { dependsOn: [t.id] })
+  expectCode(() => remove(t), 'TASK_IN_USE')
+  remove(next)
+  remove(t)
+  expectCode(() => store.dispatch({ op: 'taskRestore', id: child.id, version: 2 }), 'INVALID_REFERENCE')
+  const parent = store.dispatch({ op: 'taskRestore', id: t.id, version: 2 }).record
+  store.dispatch({ op: 'create', record: { kind: 'rule', title: 'watch', projectId: p.id, meta: { trigger: { recordId: t.id } } } })
+  expectCode(() => remove(parent), 'TASK_IN_USE')
+  toReview(store, t.id)
+  accept(store, t.id)
+  expectCode(() => store.dispatch({ op: 'taskRestore', id: child.id, version: 2 }), 'INVALID_REFERENCE')
+}))
+
+test('project archival freezes trash and permanent deletion includes trashed tasks', () => withStore(store => {
+  const p = project(store)
+  const a = task(store, p.id, 'old')
+  const b = task(store, p.id, 'live')
+  const del = { op: 'taskDelete', id: a.id, version: 1, requestId: 'trash' }
+  store.dispatch(del)
+  const archived = transition(store, p.id, 'archived')
+  expectCode(() => store.dispatch({ op: 'taskRestore', id: a.id, version: 2 }), 'PROJECT_ARCHIVED')
+  expectCode(() => store.dispatch({ op: 'taskDelete', id: b.id, version: 1 }), 'PROJECT_ARCHIVED')
+  store.dispatch({ op: 'projectDelete', actor: 'user', id: p.id, version: archived.version, confirmTitle: p.title, expectedRecordCount: 2 })
+  assert.equal(store.dispatch({ op: 'snapshot', includeDeleted: true }).records.length, 0)
+  expectCode(() => store.dispatch(del), 'REQUEST_CONFLICT')
+}))
+
 /** Human acceptance of a task (review -> done) requires actor=user. */
 function accept(store, id) {
   return store.dispatch({ op: 'transition', id, status: 'done', actor: 'user' }).record
@@ -73,7 +134,10 @@ test('createProjectStore validates root and survives persistence round trip', ()
     assert.equal(contact.status, 'open')
     assert.equal('projectId' in contact, false)
     const records = store.dispatch({ op: 'snapshot' }).records
-    assert.deepEqual(records.map(r => r.id), [p.id, contact.id])
+    // Snapshot order is (created_at, id); both inserts can share a millisecond.
+    const expected = [p.id, contact.id]
+    if (p.createdAt === contact.createdAt) expected.sort()
+    assert.deepEqual(records.map(r => r.id), expected)
 
     store.close()
     store.close() // idempotent

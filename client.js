@@ -131,7 +131,7 @@
       'group.archived': '项目已归档，可在「已归档项目」中恢复或永久删除',
       'project.delete': '永久删除',
       'project.deleteTitle': '永久删除项目',
-      'project.deleteWarning': '将删除此项目、项目下的全部 {count} 条记录（包括任务、报告、自动化规则等）及操作历史。联系人和分组会保留。此操作无法撤销。',
+      'project.deleteWarning': '将删除此项目、项目下的全部 {count} 条记录（包括回收站中的任务、报告、自动化规则等）及操作历史。联系人和分组会保留。此操作无法撤销。',
       'project.confirmTitle': '输入完整项目名称以确认删除',
       'project.deleting': '正在删除…',
       'project.deleted': '项目已永久删除',
@@ -422,6 +422,18 @@
       'task.emptyCol': '暂无任务',
       'task.move': '移动',
       'task.open': '打开',
+      'task.more': '更多操作 · {title}',
+      'task.delete': '删除任务',
+      'task.confirm': '任务将从看板和统计中移除。你可以在「任务 → 回收站」恢复到原状态。',
+      'task.moveToTrash': '移入回收站',
+      'task.deleted': '任务已移入回收站',
+      'task.trash': '回收站',
+      'task.trashTitle': '任务回收站',
+      'task.emptyTrash': '回收站中没有任务',
+      'task.deletedAt': '删除于 {date}',
+      'task.restored': '任务已恢复',
+      'task.archived': '请先恢复已归档的项目',
+      'task.stale': '任务已变更或不存在。请关闭窗口，核对后再操作。',
       'task.sub': '子任务',
       'task.subs': '{n} 个子任务',
       'task.blockedReason': '依赖项尚未完成',
@@ -532,7 +544,7 @@
       'group.archived': 'Project archived. Restore or permanently delete it in Archived projects.',
       'project.delete': 'Delete permanently',
       'project.deleteTitle': 'Permanently delete project',
-      'project.deleteWarning': 'This deletes the project, all {count} related records (including tasks, reports and automation rules), and their history. Contacts and groups are kept. This cannot be undone.',
+      'project.deleteWarning': 'This deletes the project, all {count} related records (including trashed tasks, reports and automation rules), and their history. Contacts and groups are kept. This cannot be undone.',
       'project.confirmTitle': 'Enter the full project name to confirm deletion',
       'project.deleting': 'Deleting…',
       'project.deleted': 'Project permanently deleted',
@@ -823,6 +835,18 @@
       'task.emptyCol': 'No tasks',
       'task.move': 'Move',
       'task.open': 'Open',
+      'task.more': 'More actions · {title}',
+      'task.delete': 'Delete task',
+      'task.confirm': 'This task will leave the board and counts. Restore it to its original status from Tasks → Trash.',
+      'task.moveToTrash': 'Move to trash',
+      'task.deleted': 'Task moved to trash',
+      'task.trash': 'Trash',
+      'task.trashTitle': 'Task trash',
+      'task.emptyTrash': 'No tasks in trash',
+      'task.deletedAt': 'Deleted {date}',
+      'task.restored': 'Task restored',
+      'task.archived': 'Restore the archived project first',
+      'task.stale': 'This task changed or no longer exists. Close this dialog and check again.',
       'task.sub': 'Subtask',
       'task.subs': '{n} subtasks',
       'task.blockedReason': 'A prerequisite is not done yet',
@@ -1208,6 +1232,10 @@
     '.dkw-card-item{background:var(--wb-base);border:1px solid var(--wb-edge);border-radius:10px;padding:9px;margin-bottom:8px;cursor:pointer}',
     '.dkw-card-item:hover{border-color:var(--wb-accent)}',
     '.dkw-card-item-title{font-size:12.5px;font-weight:600;margin-bottom:4px}',
+    '.dkw-task-name{overflow-wrap:anywhere;text-align:left;color:inherit;background:none;border:0;padding:0;cursor:pointer}',
+    '.dkw-task-options{display:flex;align-items:flex-start;gap:4px;flex-wrap:wrap}',
+    '.dkw-task-options>.dkw-icon-btn{flex:none;margin-top:-4px}',
+    '.dkw-task-options>.dkw-btn{flex-basis:100%;margin:4px 0 8px}',
     '.dkw-card-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--wb-muted)}',
     '.dkw-card-actions{display:flex;align-items:center;gap:4px;margin-top:7px}',
     '.dkw-subtasks{margin:6px 0 0;padding:0 0 0 4px;list-style:none;border-left:2px solid var(--wb-edge);display:flex;flex-direction:column;gap:3px}',
@@ -1217,7 +1245,7 @@
     '.dkw-modal-mask{position:fixed;inset:0;z-index:2400;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}',
     '.dkw-modal{width:100%;max-width:560px;max-height:100%;overflow:auto;background:var(--wb-panel);border:1px solid var(--wb-edge);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 64px rgba(0,0,0,.45)}',
     '.dkw-modal-wide{max-width:760px}',
-    '.dkw-modal h3{margin:0;font-size:14.5px;font-weight:700}',
+    '.dkw-modal h3{margin:0;font-size:14.5px;font-weight:700;overflow-wrap:anywhere}',
     '.dkw-modal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}',
     '.dkw-modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}',
     '.dkw-drawer-mask{position:fixed;inset:0;z-index:2300;background:rgba(0,0,0,.5);display:flex;justify-content:flex-end}',
@@ -1408,11 +1436,10 @@
       if (!props.focusCancel) return
       var node = modalRef.current
       var previous = document.activeElement
-      node.querySelector('[data-cancel]').focus()
       function containTab(e) {
         if (e.key !== 'Tab') return
         var buttons = node.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),textarea:not(:disabled)')
-        if (!buttons.length) return
+        if (!buttons.length) { e.preventDefault(); return }
         var first = buttons[0], last = buttons[buttons.length - 1]
         if (!node.contains(document.activeElement) || document.activeElement === (e.shiftKey ? first : last)) {
           e.preventDefault()
@@ -1422,17 +1449,25 @@
       document.addEventListener('keydown', containTab)
       return function () {
         document.removeEventListener('keydown', containTab)
-        if (previous && previous.isConnected) previous.focus()
+        if (previous && previous !== document.body && previous.isConnected) previous.focus()
         else if (props.returnFocus && props.returnFocus.current) props.returnFocus.current.focus()
       }
     }, [props.focusCancel])
+    // Hold focus while all buttons are disabled, then re-anchor it if the restored row disappeared.
+    var canClose = !!props.onClose
+    useEffect(function () {
+      if (!props.focusCancel) return
+      var node = modalRef.current
+      if (canClose) node.querySelector('[data-cancel]').focus()
+      else node.focus({ preventScroll: true })
+    }, [props.focusCancel, canClose])
     useEffect(function () {
       function onKey(e) { if (e.key === 'Escape' && props.onClose) props.onClose() }
       document.addEventListener('keydown', onKey)
       return function () { document.removeEventListener('keydown', onKey) }
     }, [props.onClose])
     return h('div', { className: 'dkw-modal-mask', onMouseDown: function (e) { if (e.target === e.currentTarget && props.onClose) props.onClose() } },
-      h('div', { ref: modalRef, className: 'dkw-modal' + (props.wide ? ' dkw-modal-wide' : ''), role: 'dialog', 'aria-modal': true, 'aria-label': props.title },
+      h('div', { ref: modalRef, tabIndex: -1, className: 'dkw-modal' + (props.wide ? ' dkw-modal-wide' : ''), role: 'dialog', 'aria-modal': true, 'aria-label': props.title },
         h('div', { className: 'dkw-modal-head' },
           h('h3', null, props.title),
           h('button', { type: 'button', className: 'dkw-icon-btn', 'aria-label': tr('common.close'), disabled: !props.onClose, onClick: props.onClose }, '×')),
@@ -1491,7 +1526,7 @@
     var useEffect = React.useEffect
 
     function createWorkbenchStore() {
-      var state = { records: [], groups: [], groupsVersion: 1, loaded: false, loading: false, error: null, view: { name: 'dashboard' }, projectId: null, open: null, search: '', searchResults: null, query: '', toast: null }
+      var state = { records: [], trash: [], groups: [], groupsVersion: 1, loaded: false, loading: false, error: null, view: { name: 'dashboard' }, projectId: null, open: null, search: '', searchResults: null, query: '', toast: null }
       var listeners = new Set()
       function emit() { listeners.forEach(function (fn) { try { fn() } catch (_) {} }) }
       return {
@@ -1503,17 +1538,24 @@
 
     function createApi(store) {
       var latestRefresh = 0
+      function splitRecords(rows) {
+        return {
+          records: rows.filter(function (row) { return !row.deletedAt }),
+          trash: rows.filter(function (row) { return row.deletedAt })
+        }
+      }
       async function refresh() {
         var ticket = ++latestRefresh
         store.set({ loading: true, error: null })
         try {
-          var snap = await projectSnapshot()
+          var snap = await projectSnapshot({ includeDeleted: true })
           if (ticket !== latestRefresh) return store.get().records
+          var lists = splitRecords(snap.records)
           store.set({
-            records: snap.records, groups: snap.groups, groupsVersion: snap.groupsVersion,
+            records: lists.records, trash: lists.trash, groups: snap.groups, groupsVersion: snap.groupsVersion,
             loaded: true, loading: false, error: null
           })
-          return snap.records
+          return lists.records
         } catch (err) {
           if (ticket !== latestRefresh) return store.get().records
           store.set({ loading: false, error: err && err.message || String(err) })
@@ -1539,11 +1581,11 @@
         var result = await mutate(op, payload)
         var saved = result && result.record
         if (saved) {
-          var records = store.get().records.slice()
+          var records = store.get().records.concat(store.get().trash)
           var index = records.findIndex(function (r) { return r.id === saved.id })
           if (index < 0) records.push(saved)
           else if (records[index].version <= saved.version) records[index] = saved
-          store.set({ records: records })
+          store.set(splitRecords(records))
         }
         await refresh().catch(function () { /* refresh stored the error for retry */ })
         return saved
@@ -1627,13 +1669,17 @@
           }
           var state = store.get()
           function keep(r) { return r.id !== project.id && r.projectId !== project.id }
-          store.set({ records: state.records.filter(keep), searchResults: state.searchResults && state.searchResults.filter(keep),
+          store.set({ records: state.records.filter(keep), trash: state.trash.filter(keep), searchResults: state.searchResults && state.searchResults.filter(keep),
             projectId: state.projectId === project.id ? null : state.projectId })
           await refresh().catch(function () { /* deletion committed; retry only the refresh */ })
           return result
         },
-        async remove(record) {
-          // Ordinary records can only be closed or paused.
+        async taskRestore(record, requestId) {
+          return writeRecord('taskRestore', { id: record.id, version: record.version, requestId: requestId })
+        },
+        async remove(record, requestId) {
+          if (record.kind === 'task') return writeRecord('taskDelete', { id: record.id, version: record.version, requestId: requestId || groupRequestId('taskDelete') })
+          // Other records can only be closed or paused.
           if (record.kind === 'inbox') return this.transition(record, record.status === 'closed' ? 'open' : 'closed')
           if (STATUSES[record.kind]) return this.transition(record, STATUSES[record.kind][0] === 'active' ? 'paused' : 'closed')
           throw new Error('not supported')
@@ -2447,7 +2493,7 @@
       function openProjectDelete(project) {
         if (busyRef.current || project.status !== 'archived') return
         setDialog({ mode: 'projectDelete', project: project, confirmation: '', requestId: groupRequestId('projectDelete'),
-          count: records.filter(function (r) { return r.projectId === project.id }).length })
+          count: records.concat(props.trash).filter(function (r) { return r.projectId === project.id }).length })
         setDialogErr('')
       }
       async function deleteProject() {
@@ -2767,10 +2813,11 @@
               boardKind === 'task' && h('div', { className: 'dkw-tabs' },
                 h('button', { type: 'button', className: 'dkw-tab', 'aria-selected': viewMode === 'board', onClick: function () { setViewMode('board') } }, tr('task.board')),
                 h('button', { type: 'button', className: 'dkw-tab', 'aria-selected': viewMode === 'list', onClick: function () { setViewMode('list') } }, tr('task.list'))),
+              boardKind === 'task' && h('button', { type: 'button', className: 'dkw-btn', onClick: function () { props.onTrash() } }, tr('task.trash')),
               h('button', { type: 'button', className: 'dkw-btn dkw-btn-primary', onClick: function () { props.onNew(boardKind) } }, tr('task.new')))),
           h('div', { className: 'dkw-pager' }, kindTabs),
           boardKind === 'task' && viewMode === 'board'
-            ? h(TaskBoard, { records: records, tasks: filtered, api: api, onOpen: props.onOpenRecord, onNew: props.onNew })
+            ? h(TaskBoard, { records: records, tasks: filtered, api: api, onOpen: props.onOpenRecord, onNew: props.onNew, onDelete: props.onDeleteTask })
             : h('div', { className: 'dkw-card', style: { padding: 0, overflow: 'hidden' } },
                 filtered.length
                   ? h('div', { className: 'dkw-list', style: { padding: '6px' } }, filtered.slice().sort(boardKind === 'milestone' ? byDueAsc : byUpdatedDesc).map(function (t) { return h(RecordRow, { key: t.id, record: t, records: records, onOpen: props.onOpenRecord }) }))
@@ -2778,6 +2825,7 @@
     }
 
     function TaskBoard(props) {
+      var [optionsId, setOptionsId] = useState(null)
       var records = props.records
       var api = props.api
       var lanes = STATUSES.task
@@ -2792,7 +2840,23 @@
               var blocked = blockedBy(t, records)
               var overdue = t.due && t.due < todayStr() && t.status !== 'done'
               return h('div', { key: t.id, className: 'dkw-card-item' },
-                h('div', { className: 'dkw-card-item-title', onClick: function () { props.onOpen(t) } }, t.title || tr('common.noneTitle')),
+                h('div', { className: 'dkw-task-options',
+                  onBlur: function (e) { if (!e.currentTarget.contains(e.relatedTarget)) setOptionsId(null) },
+                  onKeyDown: function (e) {
+                    if (e.key !== 'Escape' || optionsId !== t.id) return
+                    e.currentTarget.querySelector('[aria-expanded]').focus()
+                    setOptionsId(null)
+                  } },
+                  h('button', { type: 'button', className: 'dkw-card-item-title dkw-grow dkw-task-name', onClick: function () { props.onOpen(t) } }, t.title || tr('common.noneTitle')),
+                  h('button', { type: 'button', className: 'dkw-icon-btn', 'aria-expanded': optionsId === t.id,
+                    'aria-label': tr('task.more', { title: t.title }), title: tr('task.more', { title: t.title }),
+                    onClick: function (e) { if (e) e.currentTarget.focus(); setOptionsId(optionsId === t.id ? null : t.id) } }, '⋯'),
+                  optionsId === t.id && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-danger',
+                    onMouseDown: function (e) { e.preventDefault() },
+                    onClick: function (e) {
+                      if (e) e.currentTarget.parentElement.querySelector('[aria-expanded]').focus()
+                      setOptionsId(null); props.onDelete(t)
+                    } }, tr('task.delete'))),
                 h('div', { className: 'dkw-card-item-meta' },
                   t.ownerId && h('span', { className: 'dkw-row', style: { gap: '4px' } }, h(Avatar, { id: t.ownerId, name: contactName(records, t.ownerId) }), contactName(records, t.ownerId)),
                   t.due && h('span', { className: overdue ? 'dkw-pill dkw-pill-red' : '' }, fmtDate(t.due)),
@@ -2904,7 +2968,8 @@
           h('h4', null, tr('log.actionItems')),
           h(MeetingActions, { h: h, record: rec, records: records, api: api })),
         h('div', { key: 'edit', className: 'dkw-row', style: { marginTop: '6px' } },
-          h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onEdit(rec); props.onClose() } }, tr('common.edit'))),
+          h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onEdit(rec); props.onClose() } }, tr('common.edit')),
+          kind === 'task' && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-danger', disabled: busy, onClick: function () { props.onDeleteTask(rec) } }, tr('task.delete'))),
         note && h('div', { key: 'note', className: 'dkw-tag' }, note)
       ]
       return h(React.Fragment, null, propsChildren)
@@ -3398,9 +3463,10 @@
             pending.length > 0 && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-primary', onClick: function () { props.api.setView({ name: 'confirm' }) } }, tr('confirm.pending') + ' · ' + pending.length)))
       } else if (tab === 'tasks') {
         body = h('div', { className: 'dkw-stack' },
-          h(TaskBoard, { records: records, tasks: tasks, api: props.api, onOpen: props.onOpenRecord, onNew: function (kind, parent) { setCreateKind({ kind: kind, parentId: parent && parent.id, projectId: projectId }) } }),
-          h('div', { className: 'dkw-row' },
-            h('button', { type: 'button', className: 'dkw-btn dkw-btn-primary', onClick: function () { setCreateKind({ kind: 'task', projectId: projectId }) } }, '＋ ' + tr('task.new'))))
+          h('div', { className: 'dkw-actions-row', style: { justifyContent: 'flex-end' } },
+            h('button', { type: 'button', className: 'dkw-btn', onClick: function () { props.onTrash(projectId) } }, tr('task.trash')),
+            h('button', { type: 'button', className: 'dkw-btn dkw-btn-primary', onClick: function () { setCreateKind({ kind: 'task', projectId: projectId }) } }, '＋ ' + tr('task.new'))),
+          h(TaskBoard, { records: records, tasks: tasks, api: props.api, onOpen: props.onOpenRecord, onDelete: props.onDeleteTask, onNew: function (kind, parent) { setCreateKind({ kind: kind, parentId: parent && parent.id, projectId: projectId }) } }))
       } else if (tab === 'people') {
         var people = members.map(function (id) { return contacts(records).find(function (c) { return c.id === id }) }).filter(Boolean)
         body = h('div', { className: 'dkw-stack' },
@@ -3484,6 +3550,9 @@
       var [searchBusy, setSearchBusy] = useState(false)
       var [form, setForm] = useState(null) // { kind, editing, defaults }
       var [openRecordId, setOpenRecordId] = useState(null)
+      var [taskDialog, setTaskDialog] = useState(null)
+      var headingRef = useRef(null)
+      var taskLock = useRef(false)
       var [collapsedGroups, setCollapsedGroups] = useState(function () { return readCollapsePrefs(NAV_COLLAPSE_KEY) })
       var [projectDirOpen, setProjectDirOpen] = useState(false)
       var openRecord = openRecordId ? asArray(records).find(function (r) { return r && r.id === openRecordId }) : null
@@ -3519,6 +3588,64 @@
       }
       function onEdit(rec) { setForm({ kind: rec.kind, editing: rec, defaults: {} }) }
       function onOpenRecord(rec) { setOpenRecordId(rec && rec.id || null) }
+      function onDeleteTask(task) { setTaskDialog({ task: task, requestId: groupRequestId('taskDelete') }) }
+      function onTrash(id) { setTaskDialog({ projectId: id, requestId: groupRequestId('taskRestore') }) }
+      function closeTaskDialog() { if (!taskLock.current) setTaskDialog(null) }
+      async function changeTrash(task) {
+        if (taskLock.current) return
+        taskLock.current = true
+        var restoring = !!task.deletedAt
+        setTaskDialog({ ...taskDialog, busy: task.id, error: '' })
+        try {
+          if (restoring) await api.taskRestore(task, taskDialog.requestId + ':' + task.id + ':' + task.version)
+          else {
+            await api.remove(task, taskDialog.requestId)
+            setOpenRecordId(null)
+          }
+          setTaskDialog(restoring ? { projectId: taskDialog.projectId, requestId: taskDialog.requestId } : null)
+          toast(tr(restoring ? 'task.restored' : 'task.deleted'))
+        } catch (err) {
+          setTaskDialog({ ...taskDialog, busy: null, error: err.message || String(err) })
+        } finally { taskLock.current = false }
+      }
+      function taskModal() {
+        if (!taskDialog) return null
+        var task = taskDialog.task, busy = taskDialog.busy
+        var close = busy ? null : closeTaskDialog
+        var error = taskDialog.error
+        var title = tr(task ? 'task.delete' : 'task.trashTitle')
+        var content
+        if (task) {
+          var current = api.find(task.id)
+          var stale = !current || current.version !== task.version
+          var archived = api.find(task.projectId)?.status === 'archived'
+          if (!busy && (stale || archived)) error = tr(stale ? 'task.stale' : 'task.archived')
+          content = h('div', { className: 'dkw-stack', style: { overflowWrap: 'anywhere' } },
+            h('strong', null, task.title),
+            h('small', { className: 'dkw-muted' }, projectName(records, task.projectId), ' · ', statusLabel(task.status)),
+            h('span', null, tr('task.confirm')))
+        } else {
+          if (taskDialog.projectId) title += ' · ' + projectName(records, taskDialog.projectId)
+          var items = snap.trash.filter(function (r) { return !taskDialog.projectId || r.projectId === taskDialog.projectId }).sort(byUpdatedDesc)
+          content = items.length ? h('div', { className: 'dkw-list' }, items.map(function (r) {
+            var frozen = api.find(r.projectId)?.status === 'archived'
+            return h('div', { key: r.id, className: 'dkw-row' },
+              h('div', { className: 'dkw-grow', style: { overflowWrap: 'anywhere' } },
+                h('strong', null, r.title),
+                h('div', { className: 'dkw-muted' }, projectName(records, r.projectId), ' · ', statusLabel(r.status), ' · ', tr('task.deletedAt', { date: fmtDate(r.deletedAt, true) })),
+                frozen && h('small', null, tr('task.archived'))),
+              h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', disabled: !!busy || frozen,
+                'aria-label': tr('group.restore') + ' · ' + r.title, onClick: function () { return changeTrash(r) } }, busy === r.id ? tr('form.saving') : tr('group.restore')))
+          })) : h('div', { className: 'dkw-muted' }, tr('task.emptyTrash'))
+        }
+        return h(Modal, { title: title, onClose: close, focusCancel: true, returnFocus: headingRef },
+          content,
+          error && h('div', { className: 'dkw-banner dkw-banner-err', role: 'alert' }, error),
+          h('div', { className: 'dkw-modal-foot' },
+            h('button', { type: 'button', className: 'dkw-btn', 'data-cancel': true, disabled: !!busy, onClick: close }, tr(task ? 'common.cancel' : 'common.close')),
+            task && h('button', { type: 'button', className: 'dkw-btn dkw-btn-danger', disabled: !!busy || stale || archived,
+              onClick: function () { return changeTrash(task) } }, busy ? tr('form.saving') : tr('task.moveToTrash'))))
+      }
       function onOpenProject(project) { api.setView({ name: 'space' }, project.id) }
       function onSaved() { toast(tr('common.saved')) }
       function toggleGroupNav(id) {
@@ -3536,7 +3663,8 @@
         try { var list = await api.search(searchText); setSearchRecords(list) } catch (error) { toast(error.message) } finally { setSearchBusy(false) }
       }
 
-      var common = { records: records, groups: groups, api: api, projectId: projectId, onNew: onNew, onEdit: onEdit, onOpenRecord: onOpenRecord, onOpenProject: onOpenProject, onSaved: onSaved }
+      var common = { records: records, groups: groups, api: api, projectId: projectId, onNew: onNew, onEdit: onEdit, onOpenRecord: onOpenRecord, onOpenProject: onOpenProject, onSaved: onSaved,
+        trash: snap.trash, onTrash: onTrash, onDeleteTask: onDeleteTask }
       var body = null
       if (viewName === 'projects') body = h(ProjectsView, common)
       else if (viewName === 'tasks') body = h(TasksView, common)
@@ -3635,7 +3763,7 @@
 
       var top = h('header', { className: 'dkw-top' },
         h('div', { className: 'dkw-grow' },
-          h('h1', null, viewName === 'space' ? projectName(records, projectId) : tr('nav.' + viewName)),
+          h('h1', { ref: headingRef, tabIndex: -1 }, viewName === 'space' ? projectName(records, projectId) : tr('nav.' + viewName)),
           h('small', null, tr('ws.live'))),
         h('div', {
           className: 'dkw-dir-wrap',
@@ -3676,10 +3804,10 @@
 
       var openDrawer = openRecord ? h(Drawer, {
         title: (openRecord.title || tr('common.noneTitle')),
-        onClose: function () { setOpenRecordId(null) },
+        onClose: taskDialog ? null : function () { setOpenRecordId(null) },
         icon: h('span', { className: 'dkw-pill dkw-pill-mute' }, kindLabel(openRecord.kind))
       }, h(RecordDetail, {
-        record: openRecord, records: records, api: api,
+        record: openRecord, records: records, api: api, onDeleteTask: onDeleteTask,
         onClose: function () { setOpenRecordId(null) },
         onOpenRecord: function (rec) { setOpenRecordId(rec && rec.id || null) },
         onEdit: function (rec) { setOpenRecordId(null); onEdit(rec) }
@@ -3716,6 +3844,7 @@
             overlay,
             openDrawer,
             formDialog,
+            taskModal(),
             snap.toast && h('div', { className: 'dkw-toast', role: 'status' }, snap.toast))))
     }
 

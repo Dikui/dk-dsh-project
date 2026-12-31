@@ -50,7 +50,7 @@ const KIND_STATUS = {
 const KINDS = Object.keys(KIND_STATUS)
 const NO_PROJECT_KINDS = new Set(['project', 'contact', 'inbox'])
 const APPROVAL_KINDS = new Set(['decision', 'change'])
-const OPS = new Set(['snapshot', 'create', 'update', 'transition', 'convert', 'search', 'projectDelete', 'groupCreate', 'groupRename', 'groupDelete', 'groupReorder'])
+const OPS = new Set(['snapshot', 'create', 'update', 'transition', 'convert', 'search', 'taskDelete', 'taskRestore', 'projectDelete', 'groupCreate', 'groupRename', 'groupDelete', 'groupReorder'])
 const RECORD_INPUT_FIELDS = new Set(['title', 'kind', 'projectId', 'groupId', 'ownerId', 'status', 'due', 'detail', 'matterId', 'parentId', 'dependsOn', 'members', 'meta'])
 const IMMUTABLE_FIELDS = new Set(['id', 'version', 'createdAt', 'updatedAt'])
 const NULLABLE = ['projectId', 'ownerId', 'matterId', 'parentId', 'due', 'detail', 'dependsOn', 'members', 'meta']
@@ -244,6 +244,7 @@ function rowToRecord(r) {
   if (r.depends_on != null) rec.dependsOn = JSON.parse(r.depends_on)
   if (r.members != null) rec.members = JSON.parse(r.members)
   if (r.meta != null) rec.meta = JSON.parse(r.meta)
+  if (r.deleted_at != null) rec.deletedAt = r.deleted_at
   rec.createdAt = r.created_at
   rec.updatedAt = r.updated_at
   return rec
@@ -274,6 +275,7 @@ CREATE TABLE IF NOT EXISTS records (
   members TEXT,
   meta TEXT,
   group_id TEXT,
+  deleted_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -332,6 +334,7 @@ export function createProjectStore({ root } = {}) {
     db.exec(SCHEMA)
     const recordCols = db.prepare('PRAGMA table_info(records)').all().map(c => c.name)
     if (!recordCols.includes('group_id')) db.exec('ALTER TABLE records ADD COLUMN group_id TEXT')
+    if (!recordCols.includes('deleted_at')) db.exec('ALTER TABLE records ADD COLUMN deleted_at TEXT')
     db.exec('CREATE INDEX IF NOT EXISTS records_group ON records(group_id)')
     const reqCols = db.prepare('PRAGMA table_info(request_log)').all().map(c => c.name)
     if (!reqCols.includes('req_hash')) db.exec('ALTER TABLE request_log ADD COLUMN req_hash TEXT')
@@ -345,12 +348,14 @@ export function createProjectStore({ root } = {}) {
   let txDepth = 0
 
   const stmt = {
-    get: db.prepare('SELECT * FROM records WHERE id = ?'),
+    get: db.prepare('SELECT * FROM records WHERE id = ? AND deleted_at IS NULL'),
+    getIncludingDeleted: db.prepare('SELECT * FROM records WHERE id = ?'),
     insert: db.prepare(`INSERT INTO records (id, version, kind, title, project_id, owner_id, status, due, detail, matter_id, parent_id, depends_on, members, meta, group_id, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
     update: db.prepare(`UPDATE records SET version = ?, kind = ?, title = ?, project_id = ?, owner_id = ?, status = ?, due = ?, detail = ?, matter_id = ?, parent_id = ?, depends_on = ?, members = ?, meta = ?, group_id = ?, updated_at = ? WHERE id = ? AND version = ?`),
-    all: db.prepare('SELECT * FROM records ORDER BY created_at, id'),
-    byMatter: db.prepare('SELECT id, kind, status FROM records WHERE matter_id = ? AND id != ?'),
+    all: db.prepare('SELECT * FROM records WHERE deleted_at IS NULL ORDER BY created_at, id'),
+    allIncludingDeleted: db.prepare('SELECT * FROM records ORDER BY created_at, id'),
+    byMatter: db.prepare('SELECT id, kind, status FROM records WHERE matter_id = ? AND id != ? AND deleted_at IS NULL'),
     trace: db.prepare('SELECT seq, op, actor, at, data FROM trace WHERE record_id = ? ORDER BY seq'),
     traceInsert: db.prepare('INSERT INTO trace (record_id, op, actor, at, data) VALUES (?, ?, ?, ?, ?)'),
     traceLast: db.prepare('SELECT seq, data FROM trace WHERE record_id = ? ORDER BY seq DESC LIMIT 1'),
@@ -388,7 +393,7 @@ export function createProjectStore({ root } = {}) {
   const readTransaction = fn => transaction(fn, true)
 
   const getRecord = id => rowToRecord(stmt.get.get(id))
-  const allRecords = () => stmt.all.all().map(rowToRecord)
+  const allRecords = includeDeleted => (includeDeleted ? stmt.allIncludingDeleted : stmt.all).all().map(rowToRecord)
 
   function traceAppend(recordId, op, actor, at, data) {
     const payload = { at, ...data }
@@ -705,7 +710,7 @@ export function createProjectStore({ root } = {}) {
       if (cur.status === 'review' && target === 'done') {
         if (actor !== 'user') fail('APPROVAL_REQUIRED', '任务验收（review → done）仅限 actor=user 人工确认')
         // every subtask must be accepted before the parent can be accepted
-        const children = db.prepare("SELECT id, status FROM records WHERE kind = 'task' AND parent_id = ? AND id != ?").all(cur.id, cur.id)
+        const children = db.prepare("SELECT id, status FROM records WHERE kind = 'task' AND parent_id = ? AND id != ? AND deleted_at IS NULL").all(cur.id, cur.id)
         const pending = children.filter(c => c.status !== 'done')
         if (pending.length) {
           fail('SUBTASKS_NOT_DONE', `子任务尚未全部完成：${pending.map(c => c.id).join(', ')}`, { blocking: pending.map(c => c.id) })
@@ -796,6 +801,41 @@ export function createProjectStore({ root } = {}) {
     updateRecord(next, prevVersion, now)
     traceAppend(cur.id, 'convert', actor, now, { from: 'inbox', to: kind, projectId: next.projectId, refs: refsOf(next) })
     return { record: getRecord(cur.id) }
+  }
+
+  function opTaskTrash(input, actor) {
+    const restore = input.op === 'taskRestore'
+    const id = checkId(input.id, 'id')
+    const task = rowToRecord(stmt.getIncludingDeleted.get(id))
+    if (!task) fail('NOT_FOUND', '任务不存在')
+    if (task.kind !== 'task') fail('VALIDATION', '只能删除或恢复任务')
+    if (!Number.isInteger(input.version)) fail('VALIDATION', '删除或恢复任务必须提供当前 version')
+    checkVersion(input, task.version)
+    if (restore !== Boolean(task.deletedAt)) fail('INVALID_STATUS', restore ? '任务不在回收站' : '任务已在回收站')
+    if (restore) {
+      // Revalidate links: a parent or predecessor can itself have been removed since deletion.
+      for (const ref of [task.parentId, ...(task.dependsOn ?? [])]) {
+        if (!ref) continue
+        const linked = stmt.getIncludingDeleted.get(ref)
+        if (linked?.deleted_at) fail('INVALID_REFERENCE', `请先恢复关联任务「${linked.title}」`)
+      }
+      validateGraph(task)
+      if (task.parentId && task.status !== 'done' && getRecord(task.parentId).status === 'done') {
+        fail('INVALID_REFERENCE', '请先重新打开已验收的父任务')
+      }
+    } else {
+      if (getRecord(task.projectId)?.status === 'archived') fail('PROJECT_ARCHIVED', '请先恢复已归档的项目')
+      const blocker = db.prepare(`SELECT title FROM records WHERE deleted_at IS NULL AND (
+        parent_id = $id OR EXISTS (SELECT 1 FROM json_each(depends_on) WHERE value = $id)
+        OR (kind = 'rule' AND (json_extract(meta, '$.trigger.recordId') = $id OR json_extract(meta, '$.action.target') = $id))
+      ) LIMIT 1`).get({ $id: id })
+      if (blocker) fail('TASK_IN_USE', `请先解除「${blocker.title}」对该任务的引用`)
+    }
+    const now = nowIso()
+    db.prepare('UPDATE records SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ? AND version = ?')
+      .run(restore ? null : now, now, id, task.version)
+    traceAppend(id, input.op, actor, now, { refs: refsOf(task) })
+    return { record: rowToRecord(stmt.getIncludingDeleted.get(id)) }
   }
 
   function opProjectDelete(input) {
@@ -966,6 +1006,9 @@ export function createProjectStore({ root } = {}) {
       norm.kind = input.kind ?? null
       norm.projectId = input.projectId ?? null
       norm.record = input.record === undefined ? null : canonicalRecord(input.record)
+    } else if (input.op === 'taskDelete' || input.op === 'taskRestore') {
+      norm.id = input.id
+      norm.version = input.version
     } else if (input.op === 'projectDelete') {
       norm.id = input.id
       norm.version = input.version
@@ -989,6 +1032,7 @@ export function createProjectStore({ root } = {}) {
       norm.groupIds = input.groupIds ?? null
     } else {
       const f = isObject(input.filters) ? input.filters : {}
+      if (input.includeDeleted === true) norm.includeDeleted = true
       norm.kind = (input.kind ?? f.kind) ?? null
       norm.status = (input.status ?? f.status) ?? null
       norm.projectId = has(input, 'projectId') ? input.projectId : (f.projectId ?? null)
@@ -1023,7 +1067,7 @@ export function createProjectStore({ root } = {}) {
     const status = input.status ?? f.status ?? null
     const projectId = has(input, 'projectId') ? input.projectId : f.projectId
     const projectNone = projectId === '__none__'
-    return allRecords().filter(r => {
+    return allRecords(input.includeDeleted === true).filter(r => {
       if (kind !== null && kind !== undefined && r.kind !== kind) return false
       if (status !== null && status !== undefined && r.status !== status) return false
       if (projectId !== undefined && projectId !== null && projectId !== '__none__' && r.projectId !== projectId && r.id !== projectId) return false
@@ -1062,6 +1106,8 @@ export function createProjectStore({ root } = {}) {
       case 'update': return opUpdate(input, actor)
       case 'transition': return opTransition(input, actor)
       case 'convert': return opConvert(input, actor)
+      case 'taskDelete':
+      case 'taskRestore': return opTaskTrash(input, actor)
       case 'projectDelete': return opProjectDelete(input)
       case 'groupCreate': return opGroupCreate(input)
       case 'groupRename': return opGroupRename(input)

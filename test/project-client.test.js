@@ -1026,6 +1026,109 @@ async function openSharedStore(t, afterResponse = () => {}) {
   return { h, tools }
 }
 
+test('project board confirms deletion, scopes trash to the project and restores the task', async t => {
+  const { h, tools } = await openSharedStore(t)
+  const api = h.props.api
+  const p = await api.create('project', { title: '项目甲' })
+  const q = await api.create('project', { title: '项目乙' })
+  const other = await api.create('task', { title: '别的任务', projectId: q.id })
+  await tools.project_write({ op: 'taskDelete', id: other.id, version: other.version })
+  const task = await api.create('task', { title: '待清理任务', projectId: p.id })
+  api.setView({ name: 'space' }, p.id)
+  buttonWithText(h.renderView().tree, h.dict['space.tasks']).props.onClick()
+  const actions = collect(h.renderView().tree, n => n.type.name === 'TaskBoard' || (n.type === 'button' && textOf(n) === '回收站'))
+  assert.equal(textOf(actions[0]), '回收站', 'trash must be visible before a long board')
+  function board() {
+    const node = collect(h.renderView().tree, n => n.type.name === 'TaskBoard')[0]
+    return node.type(node.props)
+  }
+  const modal = () => openModal(h.renderRoot().main)
+  function requestDelete() {
+    buttonWithText(board(), '⋯').props.onClick()
+    buttonWithText(board(), '删除任务').props.onClick()
+  }
+  requestDelete()
+  assert.ok(textOf(modal()).includes(task.title))
+  const heading = collect(h.renderRoot().main, n => n.type === 'h1')[0]
+  assert.equal(heading.props.tabIndex, -1, 'the current page heading can take focus when a card disappears')
+  assert.ok(modal().props.returnFocus)
+  buttonWithText(modal(), '取消').props.onClick()
+  assert.equal(api.find(task.id).version, 1)
+  requestDelete()
+  await buttonWithText(modal(), '移入回收站').props.onClick()
+  assert.equal(api.find(task.id), undefined)
+  assert.ok(!textOf(board()).includes(task.title))
+  buttonWithText(h.renderView().tree, '回收站').props.onClick()
+  assert.ok(textOf(modal()).includes(task.title))
+  assert.ok(!textOf(modal()).includes(other.title))
+  await buttonWithText(modal(), '恢复').props.onClick()
+  assert.equal(api.find(task.id).version, 3)
+  assert.ok(textOf(board()).includes(task.title))
+})
+
+test('task trash retries a lost restore receipt without repeating the write', async t => {
+  const requests = []
+  const { h } = await openSharedStore(t, input => {
+    if (input.op === 'taskRestore') {
+      requests.push(input.requestId)
+      if (requests.length === 1) throw new Error('恢复回执丢失')
+    }
+    if (requests.length && input.op === 'snapshot') throw new Error('刷新失败')
+  })
+  const api = h.props.api
+  const p = await api.create('project', { title: '甲' })
+  const task = await api.create('task', { title: '恢复任务', projectId: p.id })
+  await api.remove(task)
+  api.setView({ name: 'tasks' }, null)
+  buttonWithText(h.renderView().tree, '回收站').props.onClick()
+  const dialog = () => openModal(h.renderRoot().main)
+  const restore = () => buttonWithText(dialog(), '恢复').props.onClick()
+  await restore()
+  assert.match(textOf(dialog()), /恢复回执丢失/)
+  await restore()
+  assert.ok(requests[0])
+  assert.deepEqual(requests, [requests[0], requests[0]])
+  assert.equal(api.find(task.id).version, 3)
+  assert.equal(api.store.get().trash.length, 0)
+  assert.equal(api.store.get().error, '刷新失败')
+})
+
+test('task deletion cannot confirm a stale title after a concurrent edit', async t => {
+  const { h, tools } = await openSharedStore(t)
+  const api = h.props.api
+  const p = await api.create('project', { title: '甲' })
+  const task = await api.create('task', { title: '旧名', projectId: p.id })
+  api.setView({ name: 'tasks' }, null)
+  h.renderView().view.props.onDeleteTask(task)
+  const dialog = () => openModal(h.renderRoot().main)
+  const confirm = () => buttonWithText(dialog(), '移入回收站')
+  await tools.project_write({ op: 'update', id: task.id, version: task.version, record: { title: '新名' } })
+  await confirm().props.onClick()
+  assert.equal(confirm().props.disabled, true)
+  assert.ok(textOf(dialog()).includes(h.dict['task.stale']))
+  assert.equal(api.find(task.id).title, '新名')
+})
+
+test('task detail keeps the confirmation open on a blocked delete and preserves the drawer on cancel', async t => {
+  const { h } = await openSharedStore(t)
+  const api = h.props.api
+  const p = await api.create('project', { title: '甲' })
+  const parent = await api.create('task', { title: '父任务', projectId: p.id })
+  await api.create('task', { title: '关联任务', parentId: parent.id, projectId: p.id })
+  api.setView({ name: 'tasks' }, null)
+  const { tree, view } = h.renderView()
+  assert.ok(buttonWithText(tree, '回收站'))
+  view.props.onOpenRecord(parent)
+  const detail = () => collect(h.renderRoot().main, n => n.type.name === 'RecordDetail')[0]
+  const rec = detail()
+  buttonWithText(rec.type(rec.props), '删除任务').props.onClick()
+  await buttonWithText(openModal(h.renderRoot().main), '移入回收站').props.onClick()
+  const dialog = openModal(h.renderRoot().main)
+  assert.ok(textOf(dialog).includes('关联任务'))
+  dialog.props.onClose()
+  assert.equal(detail().props.record.id, parent.id)
+})
+
 test('a move rejected by the host before the next poll refreshes the missing destination and keeps the editor open', async t => {
   const { h, tools } = await openSharedStore(t)
   const { groups: [target], groupsVersion } = await tools.project_write({ op: 'groupCreate', title: '临时组', groupsVersion: 1 })
@@ -1535,6 +1638,7 @@ test('only archived project rows offer deletion and require fresh exact confirma
   const api = h.props.api
   const p = await api.create('project', { title: '历史版本' })
   const task = await api.create('task', { projectId: p.id, title: '任务' })
+  await api.remove(await api.create('task', { projectId: p.id, title: '已回收' }))
   api.setView({ name: 'projects' }, p.id)
   const tree = () => h.renderView().tree
   const modal = () => openModal(tree())
@@ -1550,7 +1654,7 @@ test('only archived project rows offer deletion and require fresh exact confirma
   archiveFoldButton(tree()).props.onClick()
   removeButton().props.onClick()
   assert.ok(modal().props.focusCancel)
-  assert.ok(textOf(modal()).includes(h.dict['project.deleteWarning'].replace('{count}', '1')))
+  assert.ok(textOf(modal()).includes(h.dict['project.deleteWarning'].replace('{count}', '2')))
   assert.ok(textOf(modal()).includes(p.id))
   type(p.title + ' ')
   assert.equal(confirm().props.disabled, true)
@@ -1573,6 +1677,7 @@ test('only archived project rows offer deletion and require fresh exact confirma
   assert.equal(modal(), undefined)
   assert.equal(archiveBody(tree()), undefined)
   assert.equal(api.find(task.id), undefined)
+  assert.equal(api.store.get().trash.length, 0)
   assert.equal(api.store.get().projectId, null)
   assert.equal((await tools.project_query({ projectId: p.id })).total, 0)
 })

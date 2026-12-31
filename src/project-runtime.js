@@ -3,7 +3,7 @@ import { createProjectBot } from './project-bot.js'
 import { createProjectAutomation } from './project-automation.js'
 import { projectReport } from './project-reports.js'
 
-const recordOps = ['create', 'update', 'transition', 'convert']
+const recordOps = ['create', 'update', 'transition', 'convert', 'taskDelete', 'taskRestore']
 const groupOps = ['groupCreate', 'groupRename', 'groupDelete', 'groupReorder']
 const writeOps = [...recordOps, ...groupOps]
 
@@ -79,7 +79,7 @@ function tool(name, description, properties, required, execute) {
 
 function summary(row) {
   const result = {}
-  for (const key of ['id', 'title', 'kind', 'version', 'projectId', 'groupId', 'status', 'due', 'ownerId', 'matterId', 'updatedAt']) {
+  for (const key of ['id', 'title', 'kind', 'version', 'projectId', 'groupId', 'status', 'due', 'ownerId', 'matterId', 'updatedAt', 'deletedAt']) {
     if (row[key] !== undefined) result[key] = row[key]
   }
   return result
@@ -92,6 +92,7 @@ export function projectTools(runtime) {
     }, ['channel','chatKey','messageId','senderId','text'], async message => runtime.receive(message)),
     tool('project_query', '按名称、类型、项目或 ID 查找项目记录，返回版本及分页。以 ID 查看详情，kind=project 附分组目录和版本。', {
       id, projectId, kind, query: str, status: str, trace: { type: 'boolean' }, offset: { type: 'integer', minimum: 0 },
+      includeDeleted: { type: 'boolean', description: '同时返回回收站中的任务，以 deletedAt 区分' },
       limit: { type: 'integer', minimum: 1, maximum: 50 },
     }, [], async (args = {}) => {
       const { id, offset = 0, limit = 20, ...filters } = args
@@ -103,7 +104,7 @@ export function projectTools(runtime) {
     }),
     tool('project_write', '管理项目记录与分组、流转状态或转化收集箱内容。删组不删项目。决策、变更审批仅限人工。', {
       op: { type: 'string', enum: writeOps }, record, id: { ...str, description: '目标记录或分组 ID' },
-      version: { type: 'integer', minimum: 1, description: '更新、流转、转化时填记录版本' },
+      version: { type: 'integer', minimum: 1, description: '更新、流转、转化、删除或恢复任务时填记录版本' },
       groupsVersion: { type: 'integer', minimum: 1, description: 'group 操作必填，查 kind=project 获取' },
       title: { ...str, maxLength: 80, description: '新建或重命名分组时填，不得重名或使用未分组、Ungrouped' },
       groupIds: { ...textList, description: '排序时按目标顺序列出全部分组 ID' },
