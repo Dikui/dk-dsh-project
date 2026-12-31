@@ -479,11 +479,36 @@ test('project spaces remain accessible without assistant or canvas controls', ()
   const header = main.children[0]
   const space = main.children.find(child => child && typeof child.type === 'function')
   assert.ok(space, 'project workspace body is rendered')
-  assert.equal(header.children[0].children[0].children[0], project.title)
+  assert.deepEqual(collect(header, el => el.type === 'h1').map(textOf), [project.title])
   const projectPage = space.type(space.props)
+  assert.equal(textOf([header, projectPage]).split(project.title).length - 1, 1, 'the project name appears only in the header')
   assert.doesNotMatch(JSON.stringify([header, projectPage]), /项目助理|nav\.assistant|assistant\.title|画布|全景|panorama|canvas/i)
   const tabs = collect(projectPage, el => el.props?.className === 'dkw-tab')
   assert.deepEqual(tabs.map(tab => tab.props.key), ['overview', 'tasks', 'people', 'followup', 'logs', 'rules', 'more'])
+  const back = collect(header, el => el.type === 'button' && textOf(el) === '← 全部项目')
+  assert.equal(back.length, 1)
+  back[0].props.onClick()
+  assert.equal(props.api.store.get().view.name, 'projects')
+})
+
+test('project code and owner appear once below the tabs on overview and tasks', () => {
+  const h = openWorkbench()
+  const { api } = h.props
+  api.store.set({ loaded: true, records: [
+    { id: 'p', kind: 'project', title: '示例项目', status: 'active', meta: { code: 'EX-82' }, ownerId: 'c' },
+    { id: 'c', kind: 'contact', title: '林一' },
+  ] })
+  api.setView({ name: 'space' }, 'p')
+  const overview = h.renderView().tree
+  buttonWithText(overview, h.dict['space.tasks']).props.onClick()
+  const tasks = h.renderView().tree
+  for (const [tree, key] of [[overview, 'overview'], [tasks, 'tasks']]) {
+    const selected = collect(tree, el => el.props?.['aria-selected'] === true)
+    assert.equal(selected[0].props.key, key)
+    const text = textOf(tree)
+    assert.deepEqual(text.match(/EX-82|林一/g), ['EX-82', '林一'])
+    assert.ok(text.indexOf(h.dict['space.more']) < text.indexOf('EX-82'))
+  }
 })
 
 test('a retired assistant view falls back to the dashboard with its matching title', () => {
@@ -835,7 +860,7 @@ test('project navigation shows collapsible custom groups and active project entr
   const { main } = h.renderRoot()
   assert.equal(h.props.api.store.get().view.name, 'space')
   assert.equal(h.props.api.store.get().projectId, 'p1')
-  assert.equal(textOf(main.children[0].children[0].children[0]), '甲项目')
+  assert.deepEqual(collect(main.children[0], el => el.type === 'h1').map(textOf), ['甲项目'])
 })
 
 test('page groups and the navigation directory remember their own folds across restarts without server writes', async () => {
@@ -2818,7 +2843,7 @@ test('the narrow-screen project directory keeps group names, collapse and projec
   state = render()
   assert.equal(h.props.api.store.get().view.name, 'space')
   assert.equal(h.props.api.store.get().projectId, 'p1')
-  assert.equal(textOf(state.main.children[0].children[0].children[0]), '甲项目')
+  assert.deepEqual(collect(state.main.children[0], el => el.type === 'h1').map(textOf), ['甲项目'])
   assert.equal(state.trigger.props['aria-expanded'], false)
   assert.equal(state.popup(), undefined)
 

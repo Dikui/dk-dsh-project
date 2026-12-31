@@ -1327,11 +1327,15 @@
     '.dkw-rule-row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:start}',
     '.dkw-rule-row>label{padding-top:5px}',
     '.dkw-rule-tag{font-size:11px;color:var(--wb-muted);border:1px dashed var(--wb-edge);border-radius:6px;padding:1px 6px;display:inline-block}',
-    '.dkw-crumb{font-size:12px;color:var(--wb-muted)}',
-    '.dkw-crumb button{border:0;background:none;color:var(--wb-accent);cursor:pointer;padding:0}',
-    '.dkw-space-head{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}',
-    '.dkw-space-head>.dkw-grow{flex-basis:180px;overflow-wrap:anywhere}',
-    '.dkw-space-head h1{margin:0;font-size:17px;font-weight:700}',
+    '.dkw-top .dkw-space-title{display:flex;align-items:center;gap:10px;flex:1 1 210px;min-width:0}',
+    '.dkw-space-title button{flex:none;border:0;background:none;color:var(--wb-accent);cursor:pointer;padding:4px 0;font-size:12px}',
+    '.dkw-space-title button:hover{text-decoration:underline}',
+    '@media (any-pointer:coarse){.dkw-space-title button{min-height:44px;padding-inline:6px;margin:-6px}}',
+    '.dkw-space-title h1{min-width:0;overflow-wrap:anywhere;border-left:1px solid var(--wb-edge);padding-left:10px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}',
+    '.dkw-space-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:10px}',
+    '.dkw-space-head .dkw-pager{margin:0;min-width:0;gap:4px}',
+    '.dkw-space-head .dkw-tab{white-space:nowrap}',
+    '.dkw-space-meta{margin-bottom:8px;color:var(--wb-muted);font-size:12px;overflow-wrap:anywhere}',
     '.dkw-actions-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
     '.dkw-table{width:100%;border-collapse:collapse;font-size:12px}',
     '.dkw-table th{text-align:left;font-weight:600;color:var(--wb-muted);font-size:11px;padding:6px 8px;border-bottom:1px solid var(--wb-edge)}',
@@ -3606,8 +3610,7 @@
       if (!project) {
         return h('div', { className: 'dkw-page' },
           h('div', { className: 'dkw-page-narrow' },
-            h(EmptyState, { icon: '▦', title: tr('space.unknown') },
-              h('button', { type: 'button', className: 'dkw-btn', onClick: function () { props.api.setView({ name: 'projects' }) } }, tr('space.back')))))
+            h(EmptyState, { icon: '▦', title: tr('space.unknown') })))
       }
       var meta = metaOf(project)
       var tasks = recordsByKind(records, 'task').filter(function (t) { return t.projectId === projectId && !t.deletedAt })
@@ -3695,18 +3698,16 @@
       return h('div', { className: 'dkw-page' },
         h('div', { className: 'dkw-page-narrow' },
           h('div', { className: 'dkw-space-head' },
-            h('div', { className: 'dkw-grow' },
-              h('div', { className: 'dkw-crumb' }, h('button', { type: 'button', onClick: function () { props.api.setView({ name: 'projects' }) } }, tr('space.back')), ' / ', project.title || project.id),
-              h('h1', null, project.title || project.id),
-              h('small', null, (meta.code ? meta.code + ' · ' : '') + (owner ? tr('space.owner') + ' ' + owner : ''))),
+            h('div', { className: 'dkw-pager' }, tabs.map(function (t) {
+              return h('button', { key: t[0], type: 'button', className: 'dkw-tab', 'aria-selected': tab === t[0], onClick: function () { setTab(t[0]) } }, t[1])
+            })),
             h('div', { className: 'dkw-actions-row' },
               h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { setEditing(project) } }, tr('common.edit')),
               project.status === 'archived'
                 ? h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.api.transition(project, 'active').catch(function (e) { toast(e.message) }) } }, tr('group.restore'))
                 : h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-ghost', onClick: function () { props.api.transition(project, 'archived').catch(function (e) { toast(e.message) }) } }, tr('group.archive')))),
-          h('div', { className: 'dkw-pager' }, tabs.map(function (t) {
-            return h('button', { key: t[0], type: 'button', className: 'dkw-tab', 'aria-selected': tab === t[0], onClick: function () { setTab(t[0]) } }, t[1])
-          })),
+          tab !== 'overview' && (meta.code || owner) && h('div', { className: 'dkw-space-meta' },
+            [meta.code, owner && tr('space.owner') + ' ' + owner].filter(Boolean).join(' · ')),
           body,
           editing && h(RecordForm, { records: records, api: props.api, editing: editing, defaultProjectId: projectId, groups: props.groups, onClose: function () { setEditing(null) }, onSaved: function () { toast(tr('common.saved')); setEditing(null) } }),
           createKind && createKind.kind === 'rule'
@@ -3945,10 +3946,15 @@
         }),
         h('div', { className: 'dkw-nav-projects' }, projectDirectory()))
 
+      var heading = viewName === 'space' ? projectName(records, projectId) : tr('nav.' + viewName)
       var top = h('header', { className: 'dkw-top' },
-        h('div', { className: 'dkw-grow' },
-          h('h1', { ref: headingRef, tabIndex: -1 }, viewName === 'space' ? projectName(records, projectId) : tr('nav.' + viewName)),
-          h('small', null, tr('ws.live'))),
+        viewName === 'space'
+          ? h('div', { className: 'dkw-space-title' },
+              h('button', { type: 'button', onClick: function () { go('projects') } }, tr('space.back')),
+              h('h1', { ref: headingRef, tabIndex: -1, title: heading }, heading))
+          : h('div', { className: 'dkw-grow' },
+              h('h1', { ref: headingRef, tabIndex: -1 }, heading),
+              h('small', null, tr('ws.live'))),
         h('div', {
           className: 'dkw-dir-wrap',
           onKeyDown: function (e) { if (e.key === 'Escape' && projectDirOpen) setProjectDirOpen(false) }
