@@ -1,7 +1,9 @@
 import { homedir } from 'node:os'
 import { isAbsolute, join, parse, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { projectThread } from './src/thread.js'
 import { createProjectRuntime, projectTools, projectSkill } from './src/project-runtime.js'
+import { installOnDemand } from './on-demand.js'
 
 // Keep the existing project bridge and database location across upgrades.
 export const ROUTE_PATH = '/api/dk-dsh-canvas/dispatch'
@@ -51,6 +53,8 @@ export const Config = {
 
 export const inject = ['sessionProjections']
 
+const OPEN_PROJECT_INSTRUCTIONS = readFileSync(new URL('./skills/project-assistant.md', import.meta.url), 'utf8')
+
 export async function apply(ctx, config = {}) {
   await ctx.sessionProjections.register(projectThread)
   const settings = isRecord(config) ? config : {}
@@ -66,9 +70,12 @@ export async function apply(ctx, config = {}) {
   }
 
   ctx.inject(['tools'], (child) => {
-    for (const tool of projectTools(projects)) {
-      child.effect(() => child.tools.register(tool), `dk-dsh-project: tool ${tool.name}`)
-    }
+    installOnDemand(child, {
+      name: 'open_project',
+      description: '查询或管理项目、联系人、任务、跟进和会议报告前，调用一次加载项目工具。',
+      tools: projectTools(projects),
+      instructions: OPEN_PROJECT_INSTRUCTIONS,
+    })
   })
 
   ctx.inject(['skills'], (child) => {

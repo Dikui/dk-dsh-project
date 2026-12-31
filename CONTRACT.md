@@ -13,6 +13,6 @@
 
 ## 插件接口
 
-- `host.js` 注册 `project-assistant` 技能和 `project_query`、`project_write`、`project_collect`、`project_report` 四个工具。`src/thread.js` 只投影带项目标记的最近 30 组问答，不提取推理块和工具参数。
+- `host.js` 通过根目录 `on-demand.js` 的 `installOnDemand` 在工具注入作用域内注册唯一的无参入口 `open_project`，把 `project_query`、`project_write`、`project_collect`、`project_report` 四个工具和 `skills/project-assistant.md` 的完整可信操作说明交给公共实现。每个代理按需激活，激活后获得四个业务工具和操作指导，重复激活复用；不支持 `ctx.tools.include` 的环境不注册任何业务工具。`project-assistant` 技能保留原名，改为 `modelInvocable:false`、`userInvocable:true` 的手动入口，正文只提示调用 `open_project`。桥接路由、消息采集、自动化规则、审批、会话投影和后台生命周期保持不变，不因入口而启动后台服务。`src/thread.js` 只投影带项目标记的最近 30 组问答，不提取推理块和工具参数。
 - `client.js` 在 `sidebar.panellist` 和 `main` 注册 `project-workspace`。项目请求沿用 `POST /api/dk-dsh-canvas/dispatch` 和 `x-dk-dsh-canvas: 1`，只接受 `action: project`。Fetch 桥校验 JSON 类型和 Origin，WebServer 桥校验请求来源、桌面代理回环地址及调用者权限。
 - 数据根目录优先使用 Host 配置 `root`，否则使用绝对路径 `$DSH_HOME`（缺省为 `~/.dsh`）下的 `dk-dsh-canvas`。旧目录名仅为兼容已有项目库，插件不再读写旧画布文件。

@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { createProjectStore } from './project-store.js'
 import { createProjectBot } from './project-bot.js'
 import { createProjectAutomation } from './project-automation.js'
@@ -46,12 +45,14 @@ export function createProjectRuntime(ctx, root, settings = {}) {
   }
 }
 
+const PROJECT_SKILL_HINT = '通过项目工作台管理项目、联系人、任务与事项，整理会议和项目动态，设置跟进、规则并生成进度报告。用户点名或手动触发时，先调用 open_project 激活项目工具，再按返回的完整操作说明处理；不需要重复调用。'
+
 export function projectSkill() {
   return {
     name: 'project-assistant', source: 'runtime', provider: 'dk-dsh-project',
     description: '通过项目工作台管理项目、联系人、任务与事项，整理会议和项目动态，设置跟进、规则并生成进度报告。',
-    invocation: { modelInvocable: true, userInvocable: true },
-    content: readFileSync(new URL('../skills/project-assistant.md', import.meta.url), 'utf8'),
+    invocation: { modelInvocable: false, userInvocable: true },
+    content: PROJECT_SKILL_HINT,
   }
 }
 
