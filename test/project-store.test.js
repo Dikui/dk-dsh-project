@@ -45,6 +45,25 @@ function transition(store, id, status, extra = {}) {
 
 const APPROVAL_KINDS = new Set(['decision', 'change'])
 
+test('a task can only reference an existing milestone in its own project', () => withStore(store => {
+  const a = project(store), b = project(store, 'B')
+  const milestone = store.dispatch({ op: 'create', record: { kind: 'milestone', projectId: a.id, title: 'M' } }).record
+  const link = milestoneId => ({ meta: { milestoneId } })
+  expectCode(() => task(store, a.id, 'missing', link('missing')), 'INVALID_REFERENCE')
+  expectCode(() => task(store, a.id, 'wrong type', link(a.id)), 'INVALID_REFERENCE')
+  expectCode(() => task(store, b.id, 'other project', link(milestone.id)), 'CROSS_PROJECT')
+  const linked = task(store, a.id, 'linked', link(milestone.id))
+  const move = record => store.dispatch({ op: 'update', id: record.id, version: record.version, record: { projectId: b.id } })
+  expectCode(() => move(linked), 'CROSS_PROJECT')
+  expectCode(() => move(milestone), 'CROSS_PROJECT')
+  const trashed = store.dispatch({ op: 'taskDelete', id: linked.id, version: linked.version }).record
+  expectCode(() => move(milestone), 'CROSS_PROJECT')
+  const restored = store.dispatch({ op: 'taskRestore', id: linked.id, version: trashed.version }).record
+  assert.equal(restored.meta.milestoneId, milestone.id)
+  store.dispatch({ op: 'update', id: linked.id, version: restored.version, record: link(null) })
+  assert.equal(move(milestone).record.projectId, b.id)
+}))
+
 test('task trash hides records from normal reads and restores the original workflow and history', () => withStore(store => {
   const p = project(store)
   const t = task(store, p.id, 'discardable')

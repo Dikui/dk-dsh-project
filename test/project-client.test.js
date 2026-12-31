@@ -293,6 +293,108 @@ function openWorkbench(options = {}) {
   return { ...loaded, ctx, Workbench, props, dict, renderRoot, renderView, renderViewWithForm }
 }
 
+async function orbitWorkbench(records) {
+  const backend = createProjectBackend({ records: [
+    { kind: 'project', id: 'p', title: 'Project A', status: 'active', version: 1 },
+    { kind: 'project', id: 'q', title: 'Project B', status: 'active', version: 1 },
+    ...records.map(r => ({ version: 1, projectId: 'p', ...r })),
+  ] })
+  const h = openWorkbench({ fetch: backend.fetch })
+  await h.props.api.refresh()
+  h.props.api.setView({ name: 'space' }, 'p')
+  const chart = () => {
+    const node = collect(h.renderView().tree, n => n.type?.name === 'MilestoneOrbit')[0]
+    return node.type(node.props)
+  }
+  const arcs = () => collect(chart(), n => n.type === 'path' && n.props.role === 'button')
+  const detail = () => collect(chart(), n => n.props.className === 'dkw-orbit-side dkw-stack')[0]
+  return { h, backend, chart, arcs, detail }
+}
+
+test('overview counts only completed project tasks; ring selection shows the latest matching detail', async () => {
+  const { chart, arcs, detail, backend, h } = await orbitWorkbench([
+    { kind: 'milestone', id: 'm', title: 'Design', status: 'open', detail: 'Brief' },
+    { kind: 'milestone', id: 'n', title: 'Launch', status: 'closed', detail: 'Release' },
+    { kind: 'task', id: 't', title: 'Layout', status: 'review', meta: { milestoneId: 'm' }, detail: 'Review notes' },
+    { kind: 'task', id: 'u', title: 'Copy', status: 'done', meta: { milestoneId: 'm' } },
+    { kind: 'task', id: 'v', title: 'Launch', status: 'todo' },
+    { kind: 'task', id: 'w', title: 'Invisible', projectId: 'q', status: 'done' },
+    { kind: 'milestone', id: 'x', title: 'Invisible', projectId: 'q', status: 'open' },
+  ])
+  assert.equal(arcs().length, 6)
+  assert.match(textOf(chart()), /33%/)
+  assert.doesNotMatch(textOf(chart()), /Invisible/)
+  assert.match(textOf(detail()), /已完成 1\/2 项任务/)
+  const arc = prefix => arcs().find(a => a.props['aria-label'].startsWith(prefix))
+  arc('Launch · 已关闭').props.onClick()
+  assert.match(textOf(detail()), /暂无任务.*Release/)
+  arc('Design · Layout').props.onKeyDown({ key: 'Enter', preventDefault() {} })
+  assert.match(textOf(detail()), /Review notes/)
+  assert.equal(arc('Design · Layout').props['aria-pressed'], true)
+  assert.equal(arcs().filter(a => a.props.tabIndex === 0).length, 1)
+  assert.equal(arc('Design · Layout').props.tabIndex, 0)
+  backend.state.records.find(r => r.id === 't').status = 'done'
+  await h.props.api.refresh()
+  assert.match(textOf(chart()), /67%/)
+  assert.match(textOf(detail()), /已完成 2\/2 项任务/)
+  arc('未关联里程碑 · Launch').props.onClick()
+  assert.ok(buttonWithText(detail(), '关联里程碑'))
+  backend.state.records.find(r => r.id === 'v').meta = { milestoneId: 'n' }
+  await h.props.api.refresh()
+  assert.equal(arc('Launch · Launch').props['aria-pressed'], true)
+  assert.match(textOf(detail()), /已完成 0\/1 项任务/)
+  assert.ok(backend.calls.every(c => c.input.op === 'snapshot'))
+})
+
+test('overview supports an empty project and single full-circle segments', async () => {
+  const { h, chart, arcs } = await orbitWorkbench([])
+  assert.equal(arcs().length, 0)
+  assert.ok(buttonWithText(chart(), '＋ 新建里程碑'))
+  const m = await h.props.api.create('milestone', { projectId: 'p', title: 'Phase' })
+  assert.match(textOf(chart()), /暂无任务/)
+  await h.props.api.create('task', { projectId: 'p', title: 'Step', meta: { milestoneId: m.id } })
+  assert.equal(arcs().length, 2)
+  for (const arc of arcs()) {
+    assert.doesNotMatch(arc.props.d, /NaN|Infinity/)
+    assert.match(arc.props.d, / 0 1 1 /)
+  }
+})
+
+test('a new task from a milestone starts linked, and switching projects clears that selection', async () => {
+  const { h, chart } = await orbitWorkbench([
+    { kind: 'milestone', id: 'm', title: 'Design', status: 'open' },
+    { kind: 'milestone', projectId: 'q', id: 'n', title: 'Other', status: 'open' },
+  ])
+  buttonWithText(chart(), '＋ 新建任务').props.onClick()
+  // The test shim allocates hooks in render order. Render both siblings so
+  // the task form doesn't reuse the chart's selection as its initial kind.
+  const form = () => {
+    const { tree } = h.renderView()
+    const orbit = collect(tree, n => n.type?.name === 'MilestoneOrbit')[0]
+    orbit.type(orbit.props)
+    const editor = collect(tree, n => n.type?.name === 'RecordForm')[0]
+    return editor.type(editor.props)
+  }
+  const picker = () => selectWithOption(form(), '', '未关联里程碑')
+  assert.equal(picker().props.value, 'm')
+  assert.ok(!picker().props.options.some(o => o.value === 'n'))
+  selectWithOption(form(), 'q', 'Project B').props.onChange('q')
+  assert.equal(picker().props.value, '')
+  assert.match(textOf(form()), /原里程碑已清除/)
+  assert.ok(picker().props.options.some(o => o.value === 'n'))
+})
+
+for (const linked of [false, true]) test(`editing a task ${linked ? 'removes' : 'sets'} its milestone without losing other metadata`, async () => {
+  const { h } = await orbitWorkbench([
+    { kind: 'milestone', id: 'm', title: 'Design', status: 'open' },
+    { kind: 'task', id: 't', title: 'Copy', status: 'doing', meta: { priority: 'P1', milestoneId: linked ? 'm' : null } },
+  ])
+  h.renderView().view.props.onEdit(h.props.api.find('t'))
+  selectWithOption(h.renderViewWithForm().formTree, '', '未关联里程碑').props.onChange(linked ? '' : 'm')
+  await submitProjectForm(h, h.renderViewWithForm())
+  assert.deepEqual(h.props.api.find('t').meta, { priority: 'P1', milestoneId: linked ? null : 'm' })
+})
+
 // Regression: the Canvas rename left the sidebar module unreachable by package name.
 test('DSH can resolve the client by its package name', () => {
   const { name } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
@@ -1025,6 +1127,32 @@ async function openSharedStore(t, afterResponse = () => {}) {
   } })
   return { h, tools }
 }
+
+test('milestone links round-trip between the agent and the overview without counting trashed tasks', async t => {
+  const { h, tools } = await openSharedStore(t)
+  const api = h.props.api
+  const p = await api.create('project', { title: '调研' })
+  const m = await api.create('milestone', { title: '访谈', projectId: p.id })
+  const { record } = await tools.project_write({ op: 'create', record: {
+    kind: 'task', title: '记录', projectId: p.id, meta: { milestoneId: m.id },
+  } })
+  await api.refresh()
+  api.setView({ name: 'space' }, p.id)
+  const chart = () => {
+    const node = collect(h.renderView().tree, n => n.type?.name === 'MilestoneOrbit')[0]
+    return node.type(node.props)
+  }
+  assert.match(textOf(chart()), /访谈 · 记录 · 待办/)
+  const { record: trash } = await tools.project_write({ op: 'taskDelete', id: record.id, version: record.version })
+  await api.refresh()
+  assert.doesNotMatch(textOf(chart()), /记录/)
+  assert.match(textOf(chart()), /暂无任务/)
+  await tools.project_write({ op: 'taskRestore', id: record.id, version: trash.version })
+  await api.refresh()
+  await api.update(api.find(record.id), { meta: { milestoneId: null } })
+  assert.match(textOf(chart()), /未关联里程碑 · 记录/)
+  assert.equal((await tools.project_query({ id: record.id })).records[0].meta.milestoneId, null)
+})
 
 test('project board confirms deletion, scopes trash to the project and restores the task', async t => {
   const { h, tools } = await openSharedStore(t)

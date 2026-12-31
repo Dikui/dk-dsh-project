@@ -26,6 +26,7 @@
   var MORE_KINDS = ['matter', 'activity', 'requirement', 'issue', 'risk', 'decision', 'change', 'asset', 'delivery', 'milestone']
   var STATUSES = {
     task: ['todo', 'doing', 'review', 'done'],
+    milestone: ['open', 'closed'],
     decision: ['pending', 'approved', 'rejected'],
     change: ['pending', 'approved', 'rejected'],
     project: ['active', 'archived'],
@@ -222,6 +223,20 @@
       'space.back': '← 全部项目',
       'space.members': '成员',
       'space.schedule': '计划',
+      'orbit.title': '里程碑与任务',
+      'orbit.hint': '内环选里程碑，外环选任务',
+      'orbit.loose': '未关联里程碑',
+      'orbit.empty': '暂无任务',
+      'orbit.start': '新建里程碑后，可以在任务编辑页关联它。',
+      'orbit.noOptions': '本项目暂无里程碑，可在项目概览中新建。',
+      'orbit.cleared': '已切换项目，原里程碑已清除。如需关联，请重新选择。',
+      'orbit.keys': '方向键切换扇区，回车选择。也可以直接从列表选择。',
+      'orbit.listHint': '扇区较小时，可在列表中选择里程碑和任务。',
+      'orbit.link': '关联里程碑',
+      'orbit.completed': '任务已完成',
+      'orbit.details': '查看详情',
+      'orbit.count': '已完成 {done}/{total} 项任务',
+      'orbit.active': '进行中 / 评审中',
       'space.owner': '负责人',
       'space.parentProject': '上级项目',
       'space.switchProject': '切换项目',
@@ -635,6 +650,20 @@
       'space.back': '← All projects',
       'space.members': 'Members',
       'space.schedule': 'Schedule',
+      'orbit.title': 'Milestones and tasks',
+      'orbit.hint': 'Inner ring: milestones · Outer ring: tasks',
+      'orbit.loose': 'No milestone',
+      'orbit.empty': 'No tasks',
+      'orbit.start': 'Create a milestone, then link it when editing a task.',
+      'orbit.noOptions': 'No milestones yet. Create one in the project overview.',
+      'orbit.cleared': 'Project changed. The previous milestone was cleared. Select a new one to link this task.',
+      'orbit.keys': 'Use arrow keys to move and Enter to select, or use the lists.',
+      'orbit.listHint': 'For small segments, select milestones and tasks in the lists.',
+      'orbit.link': 'Link milestone',
+      'orbit.completed': 'Tasks done',
+      'orbit.details': 'View details',
+      'orbit.count': '{done}/{total} tasks done',
+      'orbit.active': 'Doing / Review',
       'space.owner': 'Owner',
       'space.parentProject': 'Parent project',
       'space.switchProject': 'Switch project',
@@ -1276,6 +1305,24 @@
     '.dkw-section-title{font-size:12.5px;font-weight:650;color:var(--wb-muted);margin:0 0 8px}',
     '.dkw-progress{height:6px;border-radius:6px;background:var(--wb-base);overflow:hidden;border:1px solid var(--wb-edge)}',
     '.dkw-progress>span{display:block;height:100%;background:var(--wb-accent);border-radius:6px}',
+    '.dkw-orbit{container-type:inline-size;--orbit-idle:color-mix(in srgb,var(--wb-muted) 72%,var(--wb-panel))}',
+    '.dkw-orbit-body{display:grid;grid-template-columns:minmax(220px,1fr) minmax(190px,.92fr) minmax(220px,1.18fr);gap:16px;align-items:start}',
+    '.dkw-orbit-plot{width:100%;max-width:330px;margin:auto;text-align:center}',
+    '.dkw-orbit-plot svg{display:block;width:100%;height:auto;overflow:visible;font-variant-numeric:tabular-nums}',
+    '.dkw-orbit-plot path[role=button]{cursor:pointer}',
+    '.dkw-orbit-plot path[role=button]:hover,.dkw-orbit-plot path:focus-visible{opacity:1;outline:none;stroke:var(--wb-ink);stroke-width:2}',
+    '.dkw-orbit-key{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 12px;font-size:11px;color:var(--wb-muted)}',
+    '.dkw-orbit-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}',
+    '.dkw-orbit-list{display:flex;flex-direction:column;gap:3px;max-height:360px;overflow:auto;min-width:0;scrollbar-width:thin}',
+    '.dkw-orbit-row{display:flex;align-items:center;gap:8px;padding:9px;width:100%;background:none;border:1px solid transparent;border-radius:8px;text-align:left;cursor:pointer;color:var(--wb-ink);overflow-wrap:anywhere}',
+    '.dkw-orbit-row:hover{background:var(--wb-panel2)}',
+    '.dkw-orbit-row[aria-pressed=true]{background:color-mix(in srgb,var(--wb-accent) 12%,transparent);border-color:color-mix(in srgb,var(--wb-accent) 65%,transparent)}',
+    '.dkw-orbit-num{border-radius:50%;border:2px solid;min-width:24px;height:24px;display:grid;place-items:center;font-size:11px;font-weight:650;flex:none}',
+    '.dkw-orbit-side{padding:14px;background:var(--wb-base);border-radius:10px;min-width:0;overflow-wrap:anywhere}',
+    '.dkw-orbit-side p{margin:0;white-space:pre-wrap;max-height:110px;overflow:auto;color:var(--wb-muted)}',
+    '.dkw-orbit-side .dkw-orbit-list{max-height:230px}',
+    '@container(max-width:700px){.dkw-orbit-body{grid-template-columns:repeat(2,minmax(0,1fr))}.dkw-orbit-side{grid-column:1/-1}}',
+    '@container(max-width:440px){.dkw-orbit-body{grid-template-columns:minmax(0,1fr)}.dkw-orbit-plot{max-width:270px}.dkw-orbit-list{max-height:190px}}',
     '.dkw-rule-editor{display:grid;gap:10px}',
     '.dkw-rule-row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:start}',
     '.dkw-rule-row>label{padding-top:5px}',
@@ -1894,7 +1941,11 @@
       var initialGroupId = editing ? editing.groupId || '' : ''
       if (!editing && typeof props.defaultGroupId === 'string' && groups.some(function (g) { return g.id === props.defaultGroupId })) initialGroupId = props.defaultGroupId
       var [groupId, setGroupId] = useState(initialGroupId)
-      var [form, setForm] = useState(function () { return formFromRecord(editing, props.defaultProjectId, props.defaultParentId) })
+      var [form, setForm] = useState(function () {
+        var draft = formFromRecord(editing, props.defaultProjectId, props.defaultParentId)
+        if (!editing && kind === 'task' && props.defaultMilestoneId) draft.meta.milestoneId = props.defaultMilestoneId
+        return draft
+      })
       var setMeta = setMetaFactory(setForm)
       var [busy, setBusy] = useState(false)
       var [err, setErr] = useState('')
@@ -1908,6 +1959,9 @@
         }
       }, [conflicts, busy])
       var activeKind = editing ? editing.kind : kind
+      var milestoneOptions = activeKind === 'task' ? recordsByKind(records, 'milestone')
+        .filter(function (m) { return m.projectId === projectId }).sort(byDueAsc)
+        .map(function (m) { return { value: m.id, label: m.title + ' · ' + statusLabel(m.status) } }) : []
       // An untouched group follows a migration. An explicit destination must never
       // be silently dropped or replaced when another editor deletes that group.
       var groupChoice = resolved.groupId
@@ -1939,7 +1993,7 @@
       // Changing the create kind resets kind-specific meta fields.
       function changeKind(next) {
         setKind(next)
-        setForm(function (f) { return Object.assign({}, f, { kind: next, status: DEFAULT_STATUS[next] || 'open', meta: {} }) })
+        setForm(function (f) { return Object.assign({}, f, { kind: next, status: DEFAULT_STATUS[next] || 'open', meta: {}, milestoneCleared: false }) })
       }
 
       // Apply a resolved field value to whatever control the draft uses for it.
@@ -2099,7 +2153,13 @@
           !editing && h(Field, { label: tr('field.kind') }, h(Select, { value: kind, options: kindOptions, onChange: changeKind, disabled: props.kinds && props.kinds.length === 1 })),
           h(Field, { label: tr('field.title') }, h(TextInput, { value: form.title, autoFocus: true, maxLength: 200, placeholder: tr('title.placeholder'), onChange: function (v) { setField('title', v) } })),
           h('div', { className: 'dkw-form-grid' },
-            PROJECT_BOUND.indexOf(activeKind) >= 0 && h(Field, { label: tr('field.project') }, h(Select, { value: projectId, options: projectOptions, onChange: setProjectId, disabled: !!props.fixedProject })),
+            PROJECT_BOUND.indexOf(activeKind) >= 0 && h(Field, { label: tr('field.project') }, h(Select, { value: projectId, options: projectOptions, onChange: function (id) {
+              if (activeKind === 'task' && id !== projectId && form.meta.milestoneId) {
+                setMeta('milestoneId', null)
+                setField('milestoneCleared', true)
+              }
+              setProjectId(id)
+            }, disabled: !!props.fixedProject })),
             activeKind !== 'contact' && h(Field, { label: tr('field.owner') }, h(Select, { value: form.ownerId || '', options: ownerOptions, onChange: function (v) { setField('ownerId', v) } })),
             activeKind !== 'contact' && h(Field, { label: tr('field.due') }, h(TextInput, { type: 'date', value: dateOnly(form.due), onChange: selectDue })),
             (activeKind === 'contact') && h(Field, { label: tr('field.role') }, h(TextInput, { value: form.meta.role || '', onChange: function (v) { setMeta('role', v) } })),
@@ -2110,6 +2170,12 @@
               { value: '', label: tr('form.none') }, { value: 'P0', label: tr('tag.priorityP0') }, { value: 'P1', label: tr('tag.priorityP1') }, { value: 'P2', label: tr('tag.priorityP2') }, { value: 'P3', label: tr('tag.priorityP3') }
             ], onChange: function (v) { setMeta('priority', v) } })),
             (activeKind !== 'contact') && h(Field, { label: tr('field.tags') }, h(TextInput, { value: asArray(form.meta.tags).join(', '), placeholder: tr('tags.placeholder'), onChange: function (v) { setMeta('tags', parseTags(v)) } })),
+            activeKind === 'task' && h(Field, { label: kindLabel('milestone') }, h(Select, {
+              ariaLabel: kindLabel('milestone'), value: form.meta.milestoneId || '', disabled: !projectId,
+              options: [{ value: '', label: tr('orbit.loose') }].concat(milestoneOptions),
+              onChange: function (id) { setMeta('milestoneId', id || null); setField('milestoneCleared', false) }
+            }), form.milestoneCleared && h('small', { role: 'status' }, tr('orbit.cleared')),
+            projectId && !milestoneOptions.length && h('small', null, tr('orbit.noOptions'))),
             activeKind === 'task' && h(Field, { label: tr('task.parent') }, h(Select, { value: form.parentId || '', options: parentOptions, onChange: function (v) { setField('parentId', v) } })),
             activeKind === 'task' && h(Field, { label: tr('task.depends'), span: true }, h('div', { className: 'dkw-row dkw-row-wrap' },
               (form.dependsOn || []).map(function (id) { return h('span', { key: keyOf(id), className: 'dkw-chip' }, taskTitle(records, id), h('button', { type: 'button', className: 'dkw-chip-remove', onClick: function () { setField('dependsOn', (form.dependsOn || []).filter(function (x) { return x !== id })) } }, '×')) }),
@@ -2909,6 +2975,9 @@
       var links = recordLinks(records, rec.id)
       var blocked = blockedBy(rec, records)
       var meta = metaOf(rec)
+      var milestone = rec.kind === 'task' && meta.milestoneId && records.find(function (m) {
+        return m.kind === 'milestone' && m.id === meta.milestoneId && rec.projectId === m.projectId
+      })
       function run(promise) { return promise.catch(function (e) { toast(e.message) }) }
       async function addSubtask(e) {
         if (e && e.preventDefault) e.preventDefault()
@@ -2943,6 +3012,7 @@
         kind === 'task' && blocked.length > 0 && h('div', { key: 'blocked', className: 'dkw-tag', style: { color: 'var(--wb-amber)' } }, tr('task.blockedNow') + ' ' + blocked.map(function (b) { return taskTitle(records, b.id) }).join('、')),
         kind === 'task' && blocked.length === 0 && asArray(rec.dependsOn).length > 0 && h('div', { key: 'deps', className: 'dkw-tag' }, tr('task.depends') + '：' + asArray(rec.dependsOn).map(function (id) { return taskTitle(records, id) }).join('、')),
         kind === 'task' && rec.parentId && h('div', { key: 'parent', className: 'dkw-tag' }, tr('task.parent') + '：', h('button', { type: 'button', className: 'dkw-btn dkw-btn-ghost dkw-btn-sm', onClick: function () { props.onClose(); props.onOpenRecord(taskById(records, rec.parentId)) } }, taskTitle(records, rec.parentId))),
+        milestone && h('div', { key: 'milestone', className: 'dkw-row' }, kindLabel('milestone'), h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onClose(); props.onOpenRecord(milestone) } }, milestone.title)),
         kind === 'task' && h('h4', { key: 'subh' }, tr('task.subtasks')),
         kind === 'task' && subs.map(function (s) {
           return h('div', { key: keyOf(s.id), className: 'dkw-row' },
@@ -3405,6 +3475,126 @@
               : h(EmptyState, { icon: '◇' }, tr('custom.empty')))))
     }
 
+    // Only explicit links count, never titles, shared matters or parent tasks.
+    function milestoneGroups(milestones, tasks) {
+      var groups = milestones.map(function (m) { return { id: m.id, title: m.title, record: m, tasks: [], done: 0 } })
+      var index = new Map(groups.map(function (g) { return [g.id, g] }))
+      var loose = { id: '', title: tr('orbit.loose'), tasks: [], done: 0 }
+      tasks.forEach(function (t) {
+        var group = index.get(metaOf(t).milestoneId) || loose
+        group.tasks.push(t)
+        if (t.status === 'done') group.done++
+      })
+      if (loose.tasks.length) groups.push(loose)
+      return groups
+    }
+
+    function orbitColor(status) {
+      if (status === 'done' || status === 'closed') return 'var(--wb-green)'
+      if (status === 'open' || status === 'doing' || status === 'review') return 'var(--wb-blue)'
+      return 'var(--orbit-idle)'
+    }
+
+    function orbitPoint(radius, angle) {
+      return [160 + radius * Math.sin(angle), 160 - radius * Math.cos(angle)]
+    }
+
+    function orbitSector(inner, outer, start, span) {
+      // Leave a seam even for a single segment (SVG arcs cannot span 360°).
+      var gap = Math.min(0.016, span * 0.09)
+      var a = start + gap, b = start + span - gap
+      var large = b - a > Math.PI ? 1 : 0
+      return ['M', ...orbitPoint(outer, a), 'A', outer, outer, 0, large, 1, ...orbitPoint(outer, b),
+        'L', ...orbitPoint(inner, b), 'A', inner, inner, 0, large, 0, ...orbitPoint(inner, a), 'Z'].join(' ')
+    }
+
+    function MilestoneOrbit(props) {
+      var [selection, setSelection] = useState({})
+      var groups = milestoneGroups(props.milestones, props.tasks)
+      // Follow a selected task when it is reassigned in the editor.
+      var owner = selection.task && groups.find(function (g) { return g.tasks.some(function (t) { return t.id === selection.task }) })
+      var current = owner || groups.find(function (g) { return g.id === selection.group }) || groups.find(function (g) { return g.tasks.length }) || groups[0]
+      var task = current && current.tasks.find(function (t) { return t.id === selection.task })
+      var focus = task || current?.record
+      var step = 2 * Math.PI / (groups.length || 1)
+      function pick(group, t) { setSelection({ group: group.id, task: t?.id }) }
+      function count(g) { return tr('orbit.count', { done: g.done, total: g.tasks.length }) }
+      function segment(key, d, label, color, active, select) {
+        return h('path', { key: key, d: d, fill: color, opacity: active ? 1 : 0.65,
+          role: 'button', tabIndex: active && (!task || key === task.id) ? 0 : -1, 'aria-label': label, 'aria-pressed': active, onClick: select,
+          onKeyDown: function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(); return }
+            var dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+            if (!dir) return
+            e.preventDefault()
+            var paths = Array.from(e.currentTarget.ownerSVGElement.querySelectorAll('path[role="button"]'))
+            paths[(paths.indexOf(e.currentTarget) + paths.length + dir) % paths.length].focus()
+          }
+        }, h('title', null, label))
+      }
+      function sector(g, i) {
+        var start = i * step, selected = current === g
+        var point = orbitPoint(95, start + step / 2)
+        var label = g.title + (g.record ? ' · ' + statusLabel(g.record.status) : '') + ' · ' + count(g)
+        return h('g', { key: keyOf(g.id) },
+          segment('group', orbitSector(selected ? 69 : 74, 116, start, step), label, orbitColor(g.record?.status), selected, function () { pick(g) }),
+          groups.length <= 18 && h('text', { x: point[0], y: point[1], dy: '0.35em', fontSize: 13, fontWeight: 700, fill: 'var(--wb-ink)', pointerEvents: 'none',
+            stroke: 'var(--wb-panel)', strokeWidth: 3, paintOrder: 'stroke', 'aria-hidden': true }, i + 1),
+          !g.tasks.length && h('path', { d: orbitSector(121, 148, start, step), fill: 'var(--wb-edge)', 'aria-hidden': true }),
+          g.tasks.map(function (t, j) {
+            var span = step / g.tasks.length
+            return segment(t.id, orbitSector(121, task === t ? 155 : 148, start + j * span, span),
+              g.title + ' · ' + t.title + ' · ' + statusLabel(t.status), orbitColor(t.status), task === t, function () { pick(g, t) })
+          }))
+      }
+      function legend(status, text) {
+        return h('span', { className: 'dkw-row', style: { gap: '4px' } }, h('i', { className: 'dkw-orbit-dot', style: { background: orbitColor(status) } }), text)
+      }
+      function entry(group, i) {
+        return h('button', { key: keyOf(group.id), type: 'button', className: 'dkw-orbit-row', 'aria-pressed': group === current, onClick: function () { pick(group) } },
+          h('span', { className: 'dkw-orbit-num', style: { borderColor: orbitColor(group.record?.status) } }, i + 1),
+          h('span', { className: 'dkw-grow' }, group.title),
+          h('span', { className: 'dkw-tag', title: count(group) }, group.tasks.length ? group.done + '/' + group.tasks.length : '—'))
+      }
+      function details(g) {
+        return h('div', { className: 'dkw-orbit-side dkw-stack' },
+          h('div', { className: 'dkw-stack', 'aria-live': 'polite', 'aria-atomic': true },
+            h('div', { className: 'dkw-row dkw-row-wrap' }, h('strong', { className: 'dkw-grow' }, g.title),
+              g.record && h('span', { className: statusPillClass(g.record.status) }, statusLabel(g.record.status))),
+            h('div', { className: 'dkw-muted' }, g.tasks.length ? count(g) : tr('orbit.empty')),
+            task && h('strong', null, task.title)),
+          focus && (task || focus.ownerId || focus.due) && h('div', { className: 'dkw-row dkw-row-wrap' },
+            task && h('span', { className: statusPillClass(task.status) }, statusLabel(task.status)),
+            focus.ownerId && h('span', null, contactName(props.records, focus.ownerId)),
+            focus.due && h('span', null, tr('field.due') + ' ' + fmtDate(focus.due))),
+          focus?.detail && h('p', { key: focus.id }, focus.detail),
+          h('div', { className: 'dkw-row dkw-row-wrap' },
+            focus && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onOpen(focus) } }, tr('orbit.details')),
+            props.writable && task && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onEdit(task) } }, tr(g.record || !props.milestones.length ? 'common.edit' : 'orbit.link')),
+            props.writable && g.record && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onNew('task', g.id) } }, '＋ ' + tr('task.new'))),
+          h('div', { key: keyOf(g.id), className: 'dkw-orbit-list' }, g.tasks.map(function (t) {
+            return h('button', { key: t.id, type: 'button', className: 'dkw-orbit-row', 'aria-pressed': task === t, onClick: function () { pick(g, task === t ? null : t) } },
+              h('i', { className: 'dkw-orbit-dot', style: { background: orbitColor(t.status) } }),
+              h('span', { className: 'dkw-grow' }, t.title), h('span', { className: 'dkw-tag' }, statusLabel(t.status)))
+          })))
+      }
+      return h('section', { className: 'dkw-card dkw-orbit dkw-stack' },
+        h('div', { className: 'dkw-row dkw-row-wrap' }, h('strong', null, tr('orbit.title')),
+          h('span', { className: 'dkw-grow dkw-muted' }, groups.length ? tr('orbit.hint') : ''),
+          props.writable && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onNew('milestone') } }, '＋ ' + tr('form.new', { kind: kindLabel('milestone') }))),
+        !props.milestones.length && h('div', { className: 'dkw-muted' }, props.writable ? tr('orbit.start') : tr('common.none')),
+        groups.some(function (g) { return g.tasks.length * groups.length > 32 }) && h('small', { className: 'dkw-muted' }, tr('orbit.listHint')),
+        current && h('div', { className: 'dkw-orbit-body' },
+          h('div', { className: 'dkw-orbit-plot' },
+            h('svg', { viewBox: '0 0 320 320', role: 'group', 'aria-label': tr('orbit.title') + '. ' + tr('orbit.keys'), textAnchor: 'middle' },
+              groups.map(sector),
+              h('text', { x: 160, y: 156, fontSize: 30, fontWeight: 650, fill: 'var(--wb-ink)' }, props.tasks.length ? props.pct + '%' : '—'),
+              h('text', { x: 160, y: 178, fontSize: 13, fill: 'var(--wb-muted)' }, props.tasks.length ? props.done + ' / ' + props.tasks.length : tr('orbit.empty')),
+              props.tasks.length > 0 && h('text', { x: 160, y: 196, fontSize: 11, fill: 'var(--wb-muted)' }, tr('orbit.completed'))),
+            h('div', { className: 'dkw-orbit-key' }, legend('done', statusLabel('done')), legend('doing', tr('orbit.active')), legend('todo', statusLabel('todo')))),
+          h('div', { className: 'dkw-orbit-list' }, groups.map(entry)), details(current)))
+    }
+
     // Project space: the project's own overview + every kind filed under it.
     function SpaceView(props) {
       var projectId = props.projectId
@@ -3420,7 +3610,7 @@
               h('button', { type: 'button', className: 'dkw-btn', onClick: function () { props.api.setView({ name: 'projects' }) } }, tr('space.back')))))
       }
       var meta = metaOf(project)
-      var tasks = recordsByKind(records, 'task').filter(function (t) { return t.projectId === projectId })
+      var tasks = recordsByKind(records, 'task').filter(function (t) { return t.projectId === projectId && !t.deletedAt })
       var done = tasks.filter(function (t) { return t.status === 'done' }).length
       var pct = tasks.length ? Math.round(done / tasks.length * 100) : 0
       var pending = records.filter(function (r) { return r && r.projectId === projectId && (r.kind === 'decision' || r.kind === 'change') && r.status === 'pending' })
@@ -3442,20 +3632,14 @@
               meta.code && h('span', { className: 'dkw-chip' }, meta.code),
               meta.location && h('span', { className: 'dkw-chip' }, meta.location),
               owner && h('span', { className: 'dkw-chip' }, tr('space.owner') + ' ' + owner)),
-            project.detail && h('p', { style: { margin: '8px 0 0', fontSize: '12.5px', lineHeight: 1.6, whiteSpace: 'pre-wrap' } }, project.detail),
-            h('div', { className: 'dkw-row', style: { marginTop: '10px' } },
-              h('div', { className: 'dkw-progress dkw-grow' }, h('span', { style: { width: pct + '%' } })),
-              h('small', { className: 'dkw-tag' }, done + '/' + tasks.length + ' · ' + pct + '%'))),
-          h('div', { className: 'dkw-grid' },
-            h('div', { className: 'dkw-card' },
-              h('h2', null, tr('space.schedule') + ' · ' + tr('kind.milestone')),
-              (function () {
-                var ms = recordsByKind(records, 'milestone').filter(function (m) { return m.projectId === projectId }).sort(byDueAsc)
-                return ms.length ? ms.map(function (m) { return h(RecordRow, { key: m.id, record: m, records: records, onOpen: props.onOpenRecord }) }) : h('div', { className: 'dkw-muted', style: { fontSize: '12px' } }, tr('common.none'))
-              })()),
-            h('div', { className: 'dkw-card' },
-              h('h2', null, tr('ws.activity')),
-              recent.length ? recent.map(function (it) { return h(RecordRow, { key: it.record.id, record: it.record, records: records, onOpen: props.onOpenRecord }) }) : h('div', { className: 'dkw-muted', style: { fontSize: '12px' } }, tr('common.none')))),
+            project.detail && h('p', { style: { margin: '8px 0 0', fontSize: '12.5px', lineHeight: 1.6, whiteSpace: 'pre-wrap' } }, project.detail)),
+          h(MilestoneOrbit, { records: records, tasks: tasks, done: done, pct: pct, writable: project.status !== 'archived',
+            milestones: recordsByKind(records, 'milestone').filter(function (m) { return m.projectId === projectId }).sort(byDueAsc),
+            onOpen: props.onOpenRecord, onEdit: props.onEdit,
+            onNew: function (kind, id) { setCreateKind({ kind: kind, projectId: projectId, milestoneId: id }) } }),
+          h('div', { className: 'dkw-card' },
+            h('h2', null, tr('ws.activity')),
+            recent.length ? recent.map(function (it) { return h(RecordRow, { key: it.record.id, record: it.record, records: records, onOpen: props.onOpenRecord }) }) : h('div', { className: 'dkw-muted', style: { fontSize: '12px' } }, tr('common.none'))),
           h('div', { className: 'dkw-row dkw-row-wrap' },
             h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { setTab('tasks') } }, tr('space.tasks') + ' · ' + tasks.length),
             h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { setTab('followup') } }, tr('space.followup') + ' · ' + followups.length),
@@ -3527,7 +3711,7 @@
           editing && h(RecordForm, { records: records, api: props.api, editing: editing, defaultProjectId: projectId, groups: props.groups, onClose: function () { setEditing(null) }, onSaved: function () { toast(tr('common.saved')); setEditing(null) } }),
           createKind && createKind.kind === 'rule'
             ? h(RuleEditor, { defaultProjectId: projectId, records: records, api: props.api, onClose: function () { setCreateKind(null) }, onSaved: function () { toast(tr('rule.created')); setCreateKind(null) } })
-            : createKind && h(RecordForm, { records: records, api: props.api, kind: createKind.kind, defaultProjectId: createKind.projectId, defaultParentId: createKind.parentId, groups: props.groups, onClose: function () { setCreateKind(null) }, onSaved: function () { toast(tr('common.created')); setCreateKind(null) } })))
+            : createKind && h(RecordForm, { records: records, api: props.api, kind: createKind.kind, defaultProjectId: createKind.projectId, defaultParentId: createKind.parentId, defaultMilestoneId: createKind.milestoneId, groups: props.groups, onClose: function () { setCreateKind(null) }, onSaved: function () { toast(tr('common.created')); setCreateKind(null) } })))
     }
 
 

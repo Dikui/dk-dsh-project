@@ -253,6 +253,7 @@ function rowToRecord(r) {
 function refsOf(rec) {
   const refs = []
   for (const key of ['projectId', 'ownerId', 'matterId', 'parentId']) if (rec[key]) refs.push(rec[key])
+  if (rec.kind === 'task' && rec.meta?.milestoneId) refs.push(rec.meta.milestoneId)
   for (const d of rec.dependsOn ?? []) refs.push(d)
   for (const m of rec.members ?? []) refs.push(m)
   return refs
@@ -518,6 +519,12 @@ export function createProjectStore({ root } = {}) {
       const o = stmt.get.get(rec.ownerId)
       if (!o || o.kind !== 'contact') fail('INVALID_REFERENCE', `ownerId ${rec.ownerId} 必须是联系人记录`)
     }
+    if (rec.kind === 'task' && rec.meta?.milestoneId != null) {
+      const id = checkId(rec.meta.milestoneId, 'meta.milestoneId')
+      const milestone = stmt.get.get(id)
+      if (milestone?.kind !== 'milestone') fail('INVALID_REFERENCE', '任务必须关联有效的里程碑')
+      if (milestone.project_id !== rec.projectId) fail('CROSS_PROJECT', '里程碑必须与任务属于同一项目')
+    }
     if (rec.matterId) {
       const m = stmt.get.get(rec.matterId)
       if (!m || m.kind !== 'matter') fail('INVALID_REFERENCE', `matterId ${rec.matterId} 必须是事项记录`)
@@ -653,6 +660,12 @@ export function createProjectStore({ root } = {}) {
       }
     }
     validateGraph(next)
+    if (cur.kind === 'milestone' && next.projectId !== cur.projectId) {
+      // Include trashed tasks: moving the milestone would make them unrestorable.
+      const linked = db.prepare(`SELECT 1 FROM records WHERE kind = 'task' AND project_id = ?
+        AND json_extract(meta, '$.milestoneId') = ? LIMIT 1`).get(cur.projectId, cur.id)
+      if (linked) fail('CROSS_PROJECT', '请先解除任务与里程碑的关联（包括回收站中的任务）')
+    }
     // Only project updates that carry groupId compare normalized values, so a tool resending an
     // unchanged title alongside a new groupId is still recognized as a pure group move. Other
     // kinds and ordinary updates keep the old semantics: submitted keys are the trace fields and

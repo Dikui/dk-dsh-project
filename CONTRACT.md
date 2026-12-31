@@ -4,6 +4,8 @@
 
 ## 项目数据与调用边界
 
+- 任务可通过 `meta.milestoneId` 指向同项目的一个里程碑，独立于 `parentId` 和 `matterId`。未设置或为 `null` 表示未关联，不按标题推断。仍有任务引用的里程碑不能跨项目移动（含回收站）。概览按未删除任务中的 `done` 占比计算进度，不自动关闭里程碑或验收任务。
+
 - `src/project-runtime.js` 统一处理 `action: project` 和项目工具。工具固定为 agent，桥接请求视为 user，定时器使用 automation；不依赖请求体声明的角色。仅用于可信内部环境，不构成用户鉴权。
 - `src/project-store.js` 使用根目录的 `project-store.sqlite`，写入、追踪及请求去重在事务内完成。更新、流转与转化需携带最新 version。决策/变更审批与任务验收必须由人完成。
 - `taskDelete` / `taskRestore` 由工作台和工具共享，必须提供任务 `id` 与当前 `version`。移入回收站保留原状态，写入 `deletedAt`，恢复时清除；两者均递增版本并记录追踪。默认查询、统计与自动化排除回收站；`includeDeleted: true` 同时返回回收站任务。归档项目只读；有子任务、依赖方或规则引用时不能删除，恢复时重新校验关联。永久删除项目的确认数量和清理范围包含回收站。
