@@ -3452,8 +3452,8 @@
             h('div', { className: 'dkw-actions-row' },
               h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { setEditing(project) } }, tr('common.edit')),
               project.status === 'archived'
-                ? h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.api.transition(project, 'active').catch(function (e) { toast(e.message) }) } }, statusLabel('active'))
-                : h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-ghost', onClick: function () { props.api.transition(project, 'archived').catch(function (e) { toast(e.message) }) } }, statusLabel('archived')))),
+                ? h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.api.transition(project, 'active').catch(function (e) { toast(e.message) }) } }, tr('group.restore'))
+                : h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-ghost', onClick: function () { props.api.transition(project, 'archived').catch(function (e) { toast(e.message) }) } }, tr('group.archive')))),
           h('div', { className: 'dkw-pager' }, tabs.map(function (t) {
             return h('button', { key: t[0], type: 'button', className: 'dkw-tab', 'aria-selected': tab === t[0], onClick: function () { setTab(t[0]) } }, t[1])
           })),

@@ -1863,6 +1863,22 @@ test('a project created without choosing a group is saved as ungrouped', async (
   assert.deepEqual(Array.from(managedProjects(groupCard(h.renderView().tree, '')), row => row.props.record.title), ['自由新项目'])
 })
 
+for (const [status, action, target] of [['active', '归档', 'archived'], ['archived', '恢复', 'active']]) {
+  test(`project space offers ${action} for an ${status} project and switches it to ${target}`, async () => {
+    const backend = createProjectBackend({
+      records: [{ id: 'p1', kind: 'project', title: '示例项目', status, version: 1 }],
+    })
+    const h = openWorkbench({ fetch: backend.fetch })
+    const { api } = h.props
+    await api.refresh()
+    api.setView({ name: 'space' }, 'p1')
+    const button = buttonWithText(h.renderView().tree, action)
+    assert.ok(button, `expected the ${action} action for an ${status} project`)
+    button.props.onClick()
+    await waitFor(() => api.find('p1').status === target, action)
+  })
+}
+
 test('editing a project changes its group through the versioned update record', async () => {
   const backend = createProjectBackend({
     records: [{ id: 'p1', kind: 'project', title: '既有项目', status: 'active', version: 1, groupId: 'g1' }],
