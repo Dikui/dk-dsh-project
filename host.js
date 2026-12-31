@@ -2,6 +2,7 @@ import { homedir } from 'node:os'
 import { isAbsolute, join, parse, resolve } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { projectThread } from './src/thread.js'
+import { isProjectStoreError } from './src/project-store.js'
 import { createProjectRuntime, projectTools, projectSkill } from './src/project-runtime.js'
 import { installOnDemand } from './on-demand.js'
 
@@ -142,9 +143,13 @@ async function handleFetchBridge(request, dispatch) {
   } catch (err) {
     return jsonResponse({
       ok: false,
-      error: { code: 'request_failed', message: err instanceof Error ? err.message : String(err) },
+      error: bridgeError(err),
     }, 400)
   }
+}
+
+function bridgeError(err) {
+  return { code: isProjectStoreError(err) ? err.code : 'request_failed', message: err instanceof Error ? err.message : String(err) }
 }
 
 function jsonResponse(payload, status = 200) {
@@ -192,7 +197,7 @@ async function handleNodeHttpBridge(_server, req, res, peer, dispatch, desktop) 
   } catch (err) {
     sendNodeJson(res, 400, {
       ok: false,
-      error: { code: 'request_failed', message: err instanceof Error ? err.message : String(err) },
+      error: bridgeError(err),
     })
   }
 }

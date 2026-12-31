@@ -1001,7 +1001,7 @@ test('project group creation validates its title, sends the current version and 
   assert.equal(backend.calls.filter(call => call.input.op === 'groupRename').at(-1).input.groupsVersion, 6)
 })
 
-async function openSharedStore(t) {
+async function openSharedStore(t, afterResponse = () => {}) {
   const root = await mkdtemp(join(tmpdir(), 'project-edit-transfer-'))
   const runtimes = []
   t.after(async () => {
@@ -1017,9 +1017,10 @@ async function openSharedStore(t) {
     const { input } = JSON.parse(options.body)
     try {
       const result = await workbench.dispatch(input, 'user')
+      afterResponse(input, result)
       return { ok: true, json: async () => ({ ok: true, result }) }
     } catch (error) {
-      return { ok: false, status: 400, json: async () => ({ ok: false, error: { code: 'request_failed', message: error.message } }) }
+      return { ok: false, status: 400, json: async () => ({ ok: false, error: { code: error.code || 'request_failed', message: error.message } }) }
     }
   } })
   return { h, tools }
@@ -1527,6 +1528,83 @@ test('the archive searches by project and filters by original group, including u
   await h.props.api.refresh()
   const activeRows = managedProjects(groupCard(h.renderView().tree, 'g1'))
   assert.deepEqual(activeRows.map(row => row.props.originLabel), ['', ''], 'active rows do not render their array index as an archive origin')
+})
+
+test('only archived project rows offer deletion and require fresh exact confirmation after a concurrent edit', async t => {
+  const { h, tools } = await openSharedStore(t)
+  const api = h.props.api
+  const p = await api.create('project', { title: '历史版本' })
+  const task = await api.create('task', { projectId: p.id, title: '任务' })
+  api.setView({ name: 'projects' }, p.id)
+  const tree = () => h.renderView().tree
+  const modal = () => openModal(tree())
+  function removeButton() {
+    const [row] = managedProjects(tree())
+    return buttonWithText(row.type(row.props), h.dict['project.delete'])
+  }
+  const confirm = () => buttonWithText(modal(), h.dict['project.delete'])
+  const field = () => collect(modal(), node => node.type === 'input')[0].props
+  const type = value => field().onChange({ target: { value } })
+  assert.equal(removeButton(), undefined)
+  const archived = await api.transition(p, 'archived')
+  archiveFoldButton(tree()).props.onClick()
+  removeButton().props.onClick()
+  assert.ok(modal().props.focusCancel)
+  assert.ok(textOf(modal()).includes(h.dict['project.deleteWarning'].replace('{count}', '1')))
+  assert.ok(textOf(modal()).includes(p.id))
+  type(p.title + ' ')
+  assert.equal(confirm().props.disabled, true)
+  type(p.title)
+  assert.equal(confirm().props.disabled, false)
+  buttonWithText(modal(), h.dict['form.cancel']).props.onClick()
+  assert.equal(modal(), undefined)
+  removeButton().props.onClick()
+  assert.equal(field().value, '')
+  type(p.title)
+  await tools.project_write({ op: 'update', id: p.id, version: archived.version, record: { title: '更新名称' } })
+  await confirm().props.onClick()
+  assert.ok(textOf(modal()).includes(h.dict['project.deleteStale']))
+  assert.equal(confirm().props.disabled, true)
+  assert.equal(api.find(p.id).title, '更新名称')
+  buttonWithText(modal(), h.dict['form.cancel']).props.onClick()
+  removeButton().props.onClick()
+  type('更新名称')
+  await confirm().props.onClick()
+  assert.equal(modal(), undefined)
+  assert.equal(archiveBody(tree()), undefined)
+  assert.equal(api.find(task.id), undefined)
+  assert.equal(api.store.get().projectId, null)
+  assert.equal((await tools.project_query({ projectId: p.id })).total, 0)
+})
+
+test('a lost deletion receipt can be retried even if the subsequent snapshot fails', async t => {
+  const requests = []
+  const { h, tools } = await openSharedStore(t, input => {
+    if (input.op === 'projectDelete') {
+      requests.push(input.requestId)
+      if (requests.length === 1) throw new Error('回执丢失')
+    }
+    if (requests.length && input.op === 'snapshot') throw new Error('刷新失败')
+  })
+  const api = h.props.api
+  const p = await api.create('project', { title: '历史版本', status: 'archived' })
+  api.setView({ name: 'projects' })
+  const tree = () => h.renderView().tree
+  const modal = () => openModal(tree())
+  const submit = () => buttonWithText(modal(), h.dict['project.delete']).props.onClick()
+  archiveFoldButton(tree()).props.onClick()
+  const [row] = managedProjects(tree())
+  buttonWithText(row.type(row.props), h.dict['project.delete']).props.onClick()
+  collect(modal(), node => node.type === 'input')[0].props.onChange({ target: { value: p.title } })
+  await submit()
+  assert.match(textOf(modal()), /回执丢失/)
+  assert.equal((await tools.project_query({ id: p.id })).total, 0)
+  await submit()
+  assert.ok(requests[0])
+  assert.deepEqual(requests, [requests[0], requests[0]])
+  assert.equal(modal(), undefined)
+  assert.equal(api.find(p.id), undefined)
+  assert.equal(api.store.get().error, '刷新失败')
 })
 
 test('archived projects move to another group or ungrouped and restore into their new group with status preserved', async () => {

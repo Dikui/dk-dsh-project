@@ -50,7 +50,7 @@ const KIND_STATUS = {
 const KINDS = Object.keys(KIND_STATUS)
 const NO_PROJECT_KINDS = new Set(['project', 'contact', 'inbox'])
 const APPROVAL_KINDS = new Set(['decision', 'change'])
-const OPS = new Set(['snapshot', 'create', 'update', 'transition', 'convert', 'search', 'groupCreate', 'groupRename', 'groupDelete', 'groupReorder'])
+const OPS = new Set(['snapshot', 'create', 'update', 'transition', 'convert', 'search', 'projectDelete', 'groupCreate', 'groupRename', 'groupDelete', 'groupReorder'])
 const RECORD_INPUT_FIELDS = new Set(['title', 'kind', 'projectId', 'groupId', 'ownerId', 'status', 'due', 'detail', 'matterId', 'parentId', 'dependsOn', 'members', 'meta'])
 const IMMUTABLE_FIELDS = new Set(['id', 'version', 'createdAt', 'updatedAt'])
 const NULLABLE = ['projectId', 'ownerId', 'matterId', 'parentId', 'due', 'detail', 'dependsOn', 'members', 'meta']
@@ -798,6 +798,35 @@ export function createProjectStore({ root } = {}) {
     return { record: getRecord(cur.id) }
   }
 
+  function opProjectDelete(input) {
+    const project = existingRecord(input)
+    if (project.kind !== 'project') fail('VALIDATION', '只能删除项目')
+    if (!Number.isInteger(input.version)) fail('VALIDATION', '删除项目必须提供当前 version')
+    checkVersion(input, project.version)
+    if (project.status !== 'archived') fail('INVALID_STATUS', '请先归档项目再删除')
+    if (input.confirmTitle !== project.title) fail('VALIDATION', '请输入完整项目名称确认删除')
+    const { id } = project
+    const { count } = db.prepare('SELECT count(*) AS count FROM records WHERE project_id = ?').get(id)
+    if (count !== input.expectedRecordCount) fail('VERSION_CONFLICT', '项目关联记录已变化，请刷新后重新确认')
+
+    // A record may have moved between projects. Do not orphan links from surviving records.
+    const scope = 'WITH doomed AS (SELECT id FROM records WHERE id = $id OR project_id = $id)'
+    const external = db.prepare(`${scope} SELECT id FROM records WHERE id NOT IN doomed AND (
+      parent_id IN doomed OR matter_id IN doomed OR EXISTS (
+        SELECT 1 FROM json_each(depends_on) WHERE value IN doomed)) LIMIT 1`).get({ $id: id })
+    if (external) fail('INVALID_REFERENCE', `请先解除外部记录 ${external.id} 对项目内记录的引用`)
+
+    // Keep idempotency keys, but never replay deleted data or recreate it on a late retry.
+    db.prepare(`${scope} UPDATE request_log SET result = 'null' WHERE
+      json_extract(result, '$.record.id') IN doomed OR json_extract(result, '$.record.projectId') = $id
+      OR EXISTS (SELECT 1 FROM json_each(result, '$.records')
+        WHERE json_extract(value, '$.id') IN doomed OR json_extract(value, '$.projectId') = $id)`
+    ).run({ $id: id })
+    db.prepare(`${scope} DELETE FROM trace WHERE record_id IN doomed`).run({ $id: id })
+    db.prepare('DELETE FROM records WHERE id = ? OR project_id = ?').run(id, id)
+    return { deletedProjectId: id, deletedRecordCount: count }
+  }
+
   function opGroupCreate(input) {
     checkGroupsVersion(input)
     const title = checkGroupTitle(input.title)
@@ -937,6 +966,11 @@ export function createProjectStore({ root } = {}) {
       norm.kind = input.kind ?? null
       norm.projectId = input.projectId ?? null
       norm.record = input.record === undefined ? null : canonicalRecord(input.record)
+    } else if (input.op === 'projectDelete') {
+      norm.id = input.id
+      norm.version = input.version
+      norm.confirmTitle = input.confirmTitle
+      norm.expectedRecordCount = input.expectedRecordCount
     } else if (input.op === 'groupCreate') {
       norm.groupsVersion = input.groupsVersion ?? null
       norm.title = input.title ?? null
@@ -1028,6 +1062,7 @@ export function createProjectStore({ root } = {}) {
       case 'update': return opUpdate(input, actor)
       case 'transition': return opTransition(input, actor)
       case 'convert': return opConvert(input, actor)
+      case 'projectDelete': return opProjectDelete(input)
       case 'groupCreate': return opGroupCreate(input)
       case 'groupRename': return opGroupRename(input)
       case 'groupDelete': return opGroupDelete(input, actor)
@@ -1041,6 +1076,7 @@ export function createProjectStore({ root } = {}) {
     if (!prev) return { found: false }
     if (prev.op !== input.op) fail('REQUEST_CONFLICT', `requestId ${requestId} 已用于 ${prev.op} 操作`)
     const previous = JSON.parse(prev.result)
+    if (previous === null) fail('REQUEST_CONFLICT', '原请求涉及已永久删除的项目，无法重放')
     if (prev.req_hash === null || prev.req_hash === undefined) {
       // legacy row without a fingerprint: verify against the stored request shape
       // cannot be reconstructed, so treat as identical only when op matches
@@ -1054,6 +1090,7 @@ export function createProjectStore({ root } = {}) {
   function dispatch(input) {
     if (closed) fail('STORE_CLOSED', 'store 已关闭')
     if (!isObject(input)) fail('VALIDATION', 'input 必须是对象')
+    if (input.op === 'projectDelete' && actorOf(input) !== 'user') fail('APPROVAL_REQUIRED', '永久删除项目仅限人工确认')
     let requestId = null
     if (has(input, 'requestId') && input.requestId !== undefined && input.requestId !== null) {
       if (typeof input.requestId !== 'string' || !input.requestId.trim() || input.requestId.length > REQUEST_ID_MAX) {
@@ -1062,24 +1099,8 @@ export function createProjectStore({ root } = {}) {
       requestId = input.requestId
     }
     const readOnly = input.op === 'snapshot' || input.op === 'search'
-    if (readOnly) {
-      if (!requestId) return readTransaction(() => runOp(input))
-      const read = readTransaction(() => {
-        const prev = replayRequest(input, requestId)
-        if (prev.found) return prev
-        const result = runOp(input)
-        return { found: false, result, fingerprint: fingerprintOf(input, result) }
-      })
-      if (read.found) return read.result
-      // Recording a read's requestId is the only write a read may perform. The
-      // snapshot itself was taken under the short deferred read transaction above.
-      return transaction(() => {
-        const prev = replayRequest(input, requestId)
-        if (prev.found) return prev.result
-        stmt.reqInsert.run(requestId, input.op, JSON.stringify(read.result), nowIso(), read.fingerprint)
-        return read.result
-      })
-    }
+    // A cached read must not insert a pre-deletion snapshot after the deletion commits.
+    if (readOnly && !requestId) return readTransaction(() => runOp(input))
     return transaction(() => {
       if (requestId) {
         const prev = replayRequest(input, requestId)

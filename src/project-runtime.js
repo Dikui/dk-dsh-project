@@ -37,6 +37,9 @@ export function createProjectRuntime(ctx, root, settings = {}) {
         case 'snapshot':
         case 'search':
           return store.dispatch(args)
+        case 'projectDelete': // Human confirmation in the workbench only; not a project_write op.
+          if (actor !== 'user') throw new Error('永久删除项目仅限人工确认')
+          return store.dispatch(args)
         default:
           if (writeOps.includes(args.op)) return store.dispatch(args)
           throw new Error('不支持的项目操作')

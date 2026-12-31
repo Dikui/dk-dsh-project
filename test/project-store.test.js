@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 
 import { createProjectStore, isProjectStoreError } from '../src/project-store.js'
@@ -612,6 +613,76 @@ test('search is case-insensitive, covers title/detail/kind/meta and supports fil
     assert.deepEqual(store.dispatch({ op: 'search', query: '长沙' }).records.map(x => x.id), [p.id])
     assert.deepEqual(store.dispatch({ op: 'search', query: 'task' }).records.map(x => x.id), [t.id])
     assert.deepEqual(store.dispatch({ op: 'search', query: 'shipment', status: 'done' }).records, [])
+  })
+})
+
+test('permanent deletion requires human confirmation of the current archived project and its scope', () => {
+  withStore(store => {
+    const p = project(store, '同名')
+    const child = task(store, p.id, p.title)
+    const request = { op: 'projectDelete', actor: 'user', id: p.id, version: 1, confirmTitle: p.title, expectedRecordCount: 1 }
+    expectCode(() => store.dispatch(request), 'INVALID_STATUS')
+    expectCode(() => store.dispatch({ ...request, id: child.id }), 'VALIDATION')
+    const archived = transition(store, p.id, 'archived')
+    expectCode(() => store.dispatch(request), 'VERSION_CONFLICT')
+    request.version = archived.version
+    const before = store.dispatch({ op: 'snapshot', trace: true })
+    for (const actor of [undefined, 'agent', 'automation']) {
+      expectCode(() => store.dispatch({ ...request, actor }), 'APPROVAL_REQUIRED')
+    }
+    for (const change of [{ version: null }, { confirmTitle: undefined }, { confirmTitle: '同名 ' }]) {
+      expectCode(() => store.dispatch({ ...request, ...change }), 'VALIDATION')
+    }
+    expectCode(() => store.dispatch({ ...request, expectedRecordCount: 0 }), 'VERSION_CONFLICT')
+    assert.deepEqual(store.dispatch({ op: 'snapshot', trace: true }), before)
+  })
+})
+
+test('deleting one project purges its history and cached data without resurrecting it on retries', () => {
+  withStore((store, root) => {
+    const catalog = store.dispatch({ op: 'groupCreate', title: '测试组', groupsVersion: 1 })
+    const keep = { op: 'create', requestId: 'other', record: { kind: 'project', title: '同名', groupId: catalog.groups[0].id } }
+    const other = store.dispatch(keep)
+    task(store, other.record.id, '保留')
+    const contact = store.dispatch({ op: 'create', record: { kind: 'contact', title: '联系人' } }).record
+    const before = store.dispatch({ op: 'snapshot', trace: true })
+    const create = { op: 'create', requestId: 'project', record: { ...keep.record, members: [contact.id] } }
+    const { id, title } = store.dispatch(create).record
+    const child = { op: 'create', requestId: 'task', record: { kind: 'task', title: '待删除任务', projectId: id } }
+    const parent = store.dispatch(child).record
+    task(store, id, '子任务', { parentId: parent.id })
+    for (const kind of ['report', 'rule', 'log']) store.dispatch({ op: 'create', record: { kind, title: kind, projectId: id } })
+    const snapshot = { op: 'snapshot', trace: true, requestId: 'snapshot' }
+    const search = { op: 'search', query: '待删除任务', requestId: 'search' }
+    store.dispatch(snapshot)
+    store.dispatch(search)
+    const { version } = transition(store, id, 'archived')
+    const request = { op: 'projectDelete', actor: 'user', requestId: 'delete', id, version, confirmTitle: title, expectedRecordCount: 5 }
+    const receipt = store.dispatch(request)
+    assert.deepEqual(receipt, { deletedProjectId: id, deletedRecordCount: 5 })
+    assert.deepEqual(store.dispatch(request), receipt)
+    expectCode(() => store.dispatch({ ...request, actor: 'agent' }), 'APPROVAL_REQUIRED')
+    expectCode(() => store.dispatch({ ...request, id: other.record.id }), 'REQUEST_CONFLICT')
+    for (const input of [create, child, snapshot, search]) expectCode(() => store.dispatch(input), 'REQUEST_CONFLICT')
+    assert.deepEqual(store.dispatch(keep), other)
+    assert.deepEqual(store.dispatch({ op: 'snapshot', trace: true }), before)
+    const db = new DatabaseSync(join(root, 'project-store.sqlite'), { readOnly: true })
+    try {
+      assert.equal(db.prepare('SELECT count(*) AS n FROM trace WHERE record_id NOT IN (SELECT id FROM records)').get().n, 0)
+      assert.equal(db.prepare("SELECT count(*) AS n FROM request_log WHERE instr(result, '待删除任务')").get().n, 0)
+    } finally { db.close() }
+  })
+})
+
+test('deletion refuses to break links from surviving records', () => {
+  withStore(store => {
+    const p = project(store)
+    const matter = store.dispatch({ op: 'create', record: { kind: 'matter', projectId: p.id, title: '事项' } }).record
+    store.dispatch({ op: 'create', record: { kind: 'inbox', title: '保留', matterId: matter.id } })
+    const { version } = transition(store, p.id, 'archived')
+    const before = store.dispatch({ op: 'snapshot', trace: true })
+    expectCode(() => store.dispatch({ op: 'projectDelete', actor: 'user', id: p.id, version, confirmTitle: p.title, expectedRecordCount: 1 }), 'INVALID_REFERENCE')
+    assert.deepEqual(store.dispatch({ op: 'snapshot', trace: true }), before)
   })
 })
 

@@ -1,6 +1,6 @@
 {
   "name": "dk-dsh-project",
-  "version": "0.0.13",
+  "version": "0.0.14",
   "private": true,
   "type": "module",
   "description": "Project management for DeepSeek Harness: shared project records, tasks, follow-ups and reports.",

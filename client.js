@@ -128,7 +128,14 @@
       'group.deleted': '分组已删除，项目已保留',
       'group.reordered': '分组顺序已更新',
       'group.moved': '项目已移动',
-      'group.archived': '项目已归档',
+      'group.archived': '项目已归档，可在「已归档项目」中恢复或永久删除',
+      'project.delete': '永久删除',
+      'project.deleteTitle': '永久删除项目',
+      'project.deleteWarning': '将删除此项目、项目下的全部 {count} 条记录（包括任务、报告、自动化规则等）及操作历史。联系人和分组会保留。此操作无法撤销。',
+      'project.confirmTitle': '输入完整项目名称以确认删除',
+      'project.deleting': '正在删除…',
+      'project.deleted': '项目已永久删除',
+      'project.deleteStale': '项目已变化或不存在。请关闭窗口，核对最新信息后再操作。',
       'group.restored': '项目已恢复',
       'group.archive': '归档',
       'group.restore': '恢复',
@@ -143,7 +150,7 @@
       'group.collapse': '折叠分组',
       'group.expand': '展开分组',
       'group.archivedTitle': '已归档项目',
-      'group.archivedSummary': '归档项目保留原归属，可搜索、移动或恢复。',
+      'group.archivedSummary': '归档项目保留原归属，可移动、恢复或永久删除。',
       'group.archiveCollapse': '折叠已归档项目',
       'group.archiveExpand': '展开已归档项目',
       'group.searchArchived': '搜索归档项目',
@@ -522,7 +529,14 @@
       'group.deleted': 'Group deleted; projects retained',
       'group.reordered': 'Group order updated',
       'group.moved': 'Project moved',
-      'group.archived': 'Project archived',
+      'group.archived': 'Project archived. Restore or permanently delete it in Archived projects.',
+      'project.delete': 'Delete permanently',
+      'project.deleteTitle': 'Permanently delete project',
+      'project.deleteWarning': 'This deletes the project, all {count} related records (including tasks, reports and automation rules), and their history. Contacts and groups are kept. This cannot be undone.',
+      'project.confirmTitle': 'Enter the full project name to confirm deletion',
+      'project.deleting': 'Deleting…',
+      'project.deleted': 'Project permanently deleted',
+      'project.deleteStale': 'The project changed or no longer exists. Close this dialog and review the latest information.',
       'group.restored': 'Project restored',
       'group.archive': 'Archive',
       'group.restore': 'Restore',
@@ -537,7 +551,7 @@
       'group.collapse': 'Collapse group',
       'group.expand': 'Expand group',
       'group.archivedTitle': 'Archived projects',
-      'group.archivedSummary': 'Archived projects keep their original group and can be searched, moved or restored.',
+      'group.archivedSummary': 'Archived projects keep their group and can be moved, restored or permanently deleted.',
       'group.archiveCollapse': 'Collapse archived projects',
       'group.archiveExpand': 'Expand archived projects',
       'group.searchArchived': 'Search archived projects',
@@ -1397,7 +1411,7 @@
       node.querySelector('[data-cancel]').focus()
       function containTab(e) {
         if (e.key !== 'Tab') return
-        var buttons = node.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled)')
+        var buttons = node.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),textarea:not(:disabled)')
         if (!buttons.length) return
         var first = buttons[0], last = buttons[buttons.length - 1]
         if (!node.contains(document.activeElement) || document.activeElement === (e.shiftKey ? first : last)) {
@@ -1599,8 +1613,27 @@
         async convert(record, kind, projectId, extraRecord) {
           return writeRecord('convert', { id: record.id, version: record.version, kind: kind, projectId: projectId, record: extraRecord || {} })
         },
+        async projectDelete(project, confirmTitle, expectedRecordCount, requestId) {
+          var result
+          try {
+            result = await projectCall('projectDelete', { id: project.id, version: project.version,
+              confirmTitle: confirmTitle, expectedRecordCount: expectedRecordCount, requestId: requestId })
+          } catch (err) {
+            if (err.code === 'VERSION_CONFLICT' || err.code === 'NOT_FOUND' || err.code === 'INVALID_STATUS') {
+              err.stale = true
+              await refresh().catch(function () { /* stale-data banner */ })
+            }
+            throw err
+          }
+          var state = store.get()
+          function keep(r) { return r.id !== project.id && r.projectId !== project.id }
+          store.set({ records: state.records.filter(keep), searchResults: state.searchResults && state.searchResults.filter(keep),
+            projectId: state.projectId === project.id ? null : state.projectId })
+          await refresh().catch(function () { /* deletion committed; retry only the refresh */ })
+          return result
+        },
         async remove(record) {
-          // The host contract has no delete op; archive/close instead when supported.
+          // Ordinary records can only be closed or paused.
           if (record.kind === 'inbox') return this.transition(record, record.status === 'closed' ? 'open' : 'closed')
           if (STATUSES[record.kind]) return this.transition(record, STATUSES[record.kind][0] === 'active' ? 'paused' : 'closed')
           throw new Error('not supported')
@@ -2239,7 +2272,11 @@
           h('button', {
             type: 'button', className: 'dkw-btn dkw-btn-sm' + (archived ? '' : ' dkw-btn-ghost'), disabled: props.disabled,
             onClick: function () { return props.onToggleArchive(p) }
-          }, archived ? tr('group.restore') : tr('group.archive'))))
+          }, archived ? tr('group.restore') : tr('group.archive')),
+          archived && h('button', {
+            type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-danger', disabled: props.disabled,
+            'aria-label': tr('project.delete') + ' · ' + p.title, onClick: function () { props.onDelete(p) }
+          }, tr('project.delete'))))
     }
 
     // Projects list: group management, project moves, archive/restore and drag reorder.
@@ -2407,6 +2444,28 @@
           return moveProjectTo(drag.project, targetId)
         }
       }
+      function openProjectDelete(project) {
+        if (busyRef.current || project.status !== 'archived') return
+        setDialog({ mode: 'projectDelete', project: project, confirmation: '', requestId: groupRequestId('projectDelete'),
+          count: records.filter(function (r) { return r.projectId === project.id }).length })
+        setDialogErr('')
+      }
+      async function deleteProject() {
+        if (busyRef.current || dialog.stale || dialog.confirmation !== dialog.project.title) return
+        busyRef.current = true
+        setDialogBusy(true); setDialogErr('')
+        try {
+          await props.api.projectDelete(dialog.project, dialog.confirmation, dialog.count, dialog.requestId)
+          setDialog(null)
+          toast(tr('project.deleted'))
+        } catch (err) {
+          if (err.stale) setDialog(Object.assign({}, dialog, { stale: true }))
+          setDialogErr(err.stale ? tr('project.deleteStale') : err.message || String(err))
+        } finally {
+          busyRef.current = false
+          setDialogBusy(false)
+        }
+      }
       function openDialog(mode, group) {
         if (busyRef.current) return
         var members = mode === 'delete' ? indexedProjects.get(group.id) : []
@@ -2479,6 +2538,7 @@
           onOpen: props.onOpenProject,
           onMove: moveProjectTo,
           onToggleArchive: toggleArchive,
+          onDelete: openProjectDelete,
           onDragStart: function (e, project) { startDrag(e, 'project', project.id) },
           onDragEnd: clearDrag
         })
@@ -2605,7 +2665,27 @@
       }
       var dialogEl = null
       if (dialog) {
-        if (dialog.mode === 'delete') {
+        if (dialog.mode === 'projectDelete') {
+          var project = dialog.project
+          var locked = dialogBusy || !!dialog.stale
+          dialogEl = h(Modal, { title: tr('project.deleteTitle'), onClose: dialogBusy ? null : closeDialog, focusCancel: true, returnFocus: addGroupRef },
+            h('div', { className: 'dkw-stack', style: { gap: '12px' } },
+              h('div', { style: { overflowWrap: 'anywhere' } },
+                h('strong', { style: { whiteSpace: 'pre-wrap' } }, project.title),
+                h('div', { className: 'dkw-muted' }, originName(project) + ' · ID: ' + project.id)),
+              h('p', { style: { margin: 0, lineHeight: 1.6 } }, tr('project.deleteWarning', { count: dialog.count })),
+              h(Field, { label: tr('project.confirmTitle') }, h(/[\r\n]/.test(project.title) ? 'textarea' : 'input', {
+                className: 'dkw-input', value: dialog.confirmation, disabled: locked, autoComplete: 'off', spellCheck: false,
+                'aria-label': tr('project.confirmTitle'), onChange: function (e) {
+                  setDialog(Object.assign({}, dialog, { confirmation: e.target.value })); setDialogErr('')
+                }
+              })),
+              dialogErr && h('div', { role: 'alert', style: { color: 'var(--wb-red)' } }, dialogErr),
+              h('div', { className: 'dkw-modal-foot' },
+                h('button', { type: 'button', className: 'dkw-btn', 'data-cancel': true, disabled: dialogBusy, onClick: closeDialog }, tr('form.cancel')),
+                h('button', { type: 'button', className: 'dkw-btn dkw-btn-danger', disabled: locked || dialog.confirmation !== project.title,
+                  onClick: deleteProject }, dialogBusy ? tr('project.deleting') : tr('project.delete')))))
+        } else if (dialog.mode === 'delete') {
           var target = dialog.group
           var count = dialog.expectedProjectIds.length
           dialogEl = h(Modal, { title: tr('group.deleteTitle'), onClose: closeDialog, focusCancel: true, returnFocus: addGroupRef },

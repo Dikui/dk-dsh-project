@@ -146,6 +146,19 @@ test('project listings are lossless JSON even without optional fields', async t 
   assert.deepEqual(page, JSON.parse(JSON.stringify(page)))
 })
 
+test('only the workbench can confirm permanent project deletion, not a tool claiming user identity', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'project-delete-'))
+  const app = await launch(root)
+  t.after(async () => { await app.close(); await rm(root, { recursive: true, force: true }) })
+  const { record } = await app.call({ op: 'create', record: { kind: 'project', title: '旧项目', status: 'archived' } })
+  const request = { op: 'projectDelete', id: record.id, version: record.version, confirmTitle: record.title, expectedRecordCount: 0 }
+  await app.open()
+  await assert.rejects(app.invoke('project_write', { ...request, actor: 'user' }), /未知写入操作/)
+  assert.equal((await app.invoke('project_query', { id: record.id })).total, 1)
+  assert.equal((await app.call(request)).deletedProjectId, record.id)
+  assert.equal((await app.invoke('project_query', { id: record.id })).total, 0)
+})
+
 test('workbench and tools share the same ordered project groups and membership', async t => {
   const root = await mkdtemp(join(tmpdir(), 'project-directory-'))
   const app = await launch(root)
