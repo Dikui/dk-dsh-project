@@ -1179,6 +1179,84 @@ test('milestone links round-trip between the agent and the overview without coun
   assert.equal((await tools.project_query({ id: record.id })).records[0].meta.milestoneId, null)
 })
 
+test('overview confirms milestone removal and restores it from the shared trash', async t => {
+  const { h, tools } = await openSharedStore(t)
+  const api = h.props.api
+  const p = await api.create('project', { title: '调研' })
+  const m = await api.create('milestone', { title: '访谈', projectId: p.id })
+  api.setView({ name: 'space' }, p.id)
+  const chart = () => {
+    const node = collect(h.renderView().tree, n => n.type?.name === 'MilestoneOrbit')[0]
+    return node.type(node.props)
+  }
+  const modal = () => openModal(h.renderRoot().main)
+  const remove = () => buttonWithText(chart(), '删除里程碑').props.onClick()
+  remove()
+  assert.equal(modal().props.title, '删除里程碑')
+  assert.match(textOf(modal()), /访谈/)
+  assert.match(textOf(modal()), /调研/)
+  buttonWithText(modal(), '取消').props.onClick()
+  assert.equal(api.find(m.id).version, 1)
+  remove()
+  await buttonWithText(modal(), '移入回收站').props.onClick()
+  assert.doesNotMatch(textOf(chart()), /访谈/)
+  assert.equal((await tools.project_query({ id: m.id })).total, 0)
+  buttonWithText(h.renderView().tree, h.dict['space.tasks']).props.onClick()
+  buttonWithText(h.renderView().tree, '回收站').props.onClick()
+  assert.match(textOf(modal()), /里程碑/)
+  assert.match(textOf(modal()), /访谈/)
+  await buttonWithText(modal(), '恢复').props.onClick()
+  assert.equal(api.find(m.id).status, 'open')
+  assert.equal(api.find(m.id).version, 3)
+})
+
+test('milestone detail lists blocking tasks and rules before confirmation', async t => {
+  const { h, tools } = await openSharedStore(t)
+  const api = h.props.api
+  const p = await api.create('project', { title: '调研' })
+  const m = await api.create('milestone', { title: '访谈', projectId: p.id })
+  const task = await api.create('task', { title: '准备提纲', projectId: p.id, meta: { milestoneId: m.id } })
+  const rule = await api.create('rule', { title: '访谈提醒', projectId: p.id, meta: { trigger: { recordId: m.id } } })
+  api.setView({ name: 'tasks' }, null)
+  buttonWithText(h.renderView().tree, '里程碑').props.onClick()
+  assert.ok(buttonWithText(h.renderView().tree, '回收站'))
+  h.renderView().view.props.onOpenRecord(m)
+  const detail = collect(h.renderRoot().main, n => n.type.name === 'RecordDetail')[0]
+  buttonWithText(detail.type(detail.props), '删除里程碑').props.onClick()
+  const dialog = () => openModal(h.renderRoot().main)
+  const confirm = () => buttonWithText(dialog(), '移入回收站')
+  assert.equal(confirm().props.disabled, true)
+  assert.match(textOf(dialog()), /准备提纲/)
+  assert.match(textOf(dialog()), /访谈提醒/)
+  assert.equal(api.find(m.id).version, 1)
+  assert.equal(api.find(task.id).meta.milestoneId, m.id)
+  await api.update(task, { meta: { milestoneId: null } })
+  await api.update(rule, { meta: { trigger: {} } })
+  assert.equal(confirm().props.disabled, false)
+  await tools.project_write({ op: 'create', record: { kind: 'task', title: '新增关联', projectId: p.id, meta: { milestoneId: m.id } } })
+  await confirm().props.onClick()
+  assert.match(textOf(dialog()), /新增关联/)
+  assert.equal(confirm().props.disabled, true)
+  assert.equal(api.find(m.id).version, 1)
+})
+
+test('trash explains which milestone must be restored before a linked task', async t => {
+  const { h } = await openSharedStore(t)
+  const api = h.props.api
+  const p = await api.create('project', { title: '调研' })
+  const m = await api.create('milestone', { title: '访谈', projectId: p.id })
+  await api.remove(await api.create('task', { title: '提纲', projectId: p.id, meta: { milestoneId: m.id } }))
+  await api.remove(m)
+  api.setView({ name: 'tasks' }, null)
+  buttonWithText(h.renderView().tree, '回收站').props.onClick()
+  const dialog = () => openModal(h.renderRoot().main)
+  const restore = title => collect(dialog(), n => n.type === 'button' && n.props['aria-label']?.endsWith(title))[0]
+  assert.match(textOf(dialog()), /先恢复.*里程碑.*访谈/)
+  assert.equal(restore('提纲').props.disabled, true)
+  await restore('访谈').props.onClick()
+  assert.equal(restore('提纲').props.disabled, false)
+})
+
 test('project board confirms deletion, scopes trash to the project and restores the task', async t => {
   const { h, tools } = await openSharedStore(t)
   const api = h.props.api

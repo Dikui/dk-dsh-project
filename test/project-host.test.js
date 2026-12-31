@@ -146,21 +146,21 @@ test('project listings are lossless JSON even without optional fields', async t 
   assert.deepEqual(page, JSON.parse(JSON.stringify(page)))
 })
 
-test('task trash is shared between workbench and tools and excluded by default', async t => {
+for (const kind of ['task', 'milestone']) test(`${kind} trash is shared between workbench and tools and excluded by default`, async t => {
   const root = await mkdtemp(join(tmpdir(), 'task-trash-'))
   const app = await launch(root)
   t.after(async () => { await app.close(); await rm(root, { recursive: true, force: true }) })
   await app.open()
   const { record: project } = await app.call({ op: 'create', record: { kind: 'project', title: '测试' } })
-  const { record } = await app.call({ op: 'create', record: { kind: 'task', projectId: project.id, title: '草稿' } })
-  const del = { op: 'taskDelete', id: record.id }
+  const { record } = await app.call({ op: 'create', record: { kind, projectId: project.id, title: '草稿' } })
+  const del = { op: kind + 'Delete', id: record.id }
   await assert.rejects(app.invoke('project_write', del), /version/)
   await app.invoke('project_write', { ...del, version: record.version })
-  assert.equal((await app.call({ op: 'snapshot', kind: 'task' })).records.length, 0)
+  assert.equal((await app.call({ op: 'snapshot', kind })).records.length, 0)
   assert.equal((await app.invoke('project_query', { id: record.id })).total, 0)
   const { records: [trashed] } = await app.invoke('project_query', { includeDeleted: true, query: record.title })
   assert.ok(trashed.deletedAt)
-  await app.call({ op: 'taskRestore', id: record.id, version: trashed.version })
+  await app.call({ op: kind + 'Restore', id: record.id, version: trashed.version })
   assert.equal((await app.invoke('project_query', { id: record.id })).total, 1)
 })
 

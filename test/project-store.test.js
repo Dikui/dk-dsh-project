@@ -64,6 +64,53 @@ test('a task can only reference an existing milestone in its own project', () =>
   assert.equal(move(milestone).record.projectId, b.id)
 }))
 
+test('milestone trash preserves status and history, with versioned retries and archive protection', () => withStore(store => {
+  const p = project(store)
+  const m = store.dispatch({ op: 'create', record: { kind: 'milestone', projectId: p.id, title: '发布' } }).record
+  const closed = transition(store, m.id, 'closed')
+  const del = { op: 'milestoneDelete', id: m.id, version: closed.version, requestId: 'remove-release' }
+  expectCode(() => store.dispatch({ ...del, version: undefined }), 'VALIDATION')
+  expectCode(() => store.dispatch({ ...del, version: m.version }), 'VERSION_CONFLICT')
+  expectCode(() => store.dispatch({ ...del, op: 'taskDelete' }), 'VALIDATION')
+  expectCode(() => store.dispatch({ ...del, id: p.id }), 'VALIDATION')
+  const receipt = store.dispatch(del)
+  assert.deepEqual(store.dispatch(del), receipt)
+  expectCode(() => store.dispatch({ ...del, version: 3 }), 'REQUEST_CONFLICT')
+  assert.equal(store.dispatch({ op: 'search', query: m.title }).records.length, 0)
+  assert.equal(store.dispatch({ op: 'snapshot', kind: 'milestone' }).records.length, 0)
+  const [removed] = store.dispatch({ op: 'snapshot', kind: 'milestone', includeDeleted: true }).records
+  assert.ok(removed.deletedAt)
+  assert.equal(removed.version, 3)
+  expectCode(() => task(store, p.id, 'new', { meta: { milestoneId: m.id } }), 'INVALID_REFERENCE')
+  const restore = { op: 'milestoneRestore', id: m.id, version: removed.version }
+  expectCode(() => store.dispatch({ ...restore, version: closed.version }), 'VERSION_CONFLICT')
+  const restored = store.dispatch(restore).record
+  assert.equal(restored.status, 'closed')
+  assert.equal(restored.version, 4)
+  assert.equal(restored.deletedAt, undefined)
+  const [row] = store.dispatch({ op: 'snapshot', kind: 'milestone', trace: true }).records
+  assert.deepEqual(row.trace.slice(-2).map(e => e.op), ['milestoneDelete', 'milestoneRestore'])
+  transition(store, p.id, 'archived')
+  expectCode(() => store.dispatch({ op: 'milestoneDelete', id: m.id, version: restored.version }), 'PROJECT_ARCHIVED')
+}))
+
+test('milestone deletion protects active references and requires restoring the milestone before its trashed tasks', () => withStore(store => {
+  const p = project(store)
+  const m = store.dispatch({ op: 'create', record: { kind: 'milestone', projectId: p.id, title: '发布' } }).record
+  const t = task(store, p.id, '部署', { meta: { milestoneId: m.id } })
+  const remove = () => store.dispatch({ op: 'milestoneDelete', id: m.id, version: m.version })
+  expectCode(remove, 'MILESTONE_IN_USE')
+  const deleted = store.dispatch({ op: 'taskDelete', id: t.id, version: t.version }).record
+  const { record } = remove()
+  const restoreTask = () => store.dispatch({ op: 'taskRestore', id: t.id, version: deleted.version })
+  assert.throws(restoreTask, /先恢复.*里程碑.*发布/)
+  const restored = store.dispatch({ op: 'milestoneRestore', id: m.id, version: record.version }).record
+  assert.equal(restoreTask().record.meta.milestoneId, m.id)
+  store.dispatch({ op: 'update', id: t.id, version: 3, record: { meta: { milestoneId: null } } })
+  store.dispatch({ op: 'create', record: { kind: 'rule', title: '提醒', projectId: p.id, meta: { trigger: { recordId: m.id } } } })
+  expectCode(() => store.dispatch({ op: 'milestoneDelete', id: m.id, version: restored.version }), 'MILESTONE_IN_USE')
+}))
+
 test('task trash hides records from normal reads and restores the original workflow and history', () => withStore(store => {
   const p = project(store)
   const t = task(store, p.id, 'discardable')

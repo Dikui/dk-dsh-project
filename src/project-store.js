@@ -50,7 +50,8 @@ const KIND_STATUS = {
 const KINDS = Object.keys(KIND_STATUS)
 const NO_PROJECT_KINDS = new Set(['project', 'contact', 'inbox'])
 const APPROVAL_KINDS = new Set(['decision', 'change'])
-const OPS = new Set(['snapshot', 'create', 'update', 'transition', 'convert', 'search', 'taskDelete', 'taskRestore', 'projectDelete', 'groupCreate', 'groupRename', 'groupDelete', 'groupReorder'])
+export const trashOps = ['taskDelete', 'taskRestore', 'milestoneDelete', 'milestoneRestore']
+const OPS = new Set(['snapshot', 'create', 'update', 'transition', 'convert', 'search', ...trashOps, 'projectDelete', 'groupCreate', 'groupRename', 'groupDelete', 'groupReorder'])
 const RECORD_INPUT_FIELDS = new Set(['title', 'kind', 'projectId', 'groupId', 'ownerId', 'status', 'due', 'detail', 'matterId', 'parentId', 'dependsOn', 'members', 'meta'])
 const IMMUTABLE_FIELDS = new Set(['id', 'version', 'createdAt', 'updatedAt'])
 const NULLABLE = ['projectId', 'ownerId', 'matterId', 'parentId', 'due', 'detail', 'dependsOn', 'members', 'meta']
@@ -816,38 +817,43 @@ export function createProjectStore({ root } = {}) {
     return { record: getRecord(cur.id) }
   }
 
-  function opTaskTrash(input, actor) {
-    const restore = input.op === 'taskRestore'
+  function opTrash(input, actor) {
+    const restore = input.op.endsWith('Restore')
+    const kind = input.op.startsWith('task') ? 'task' : 'milestone'
+    const label = kind === 'task' ? '任务' : '里程碑'
     const id = checkId(input.id, 'id')
-    const task = rowToRecord(stmt.getIncludingDeleted.get(id))
-    if (!task) fail('NOT_FOUND', '任务不存在')
-    if (task.kind !== 'task') fail('VALIDATION', '只能删除或恢复任务')
-    if (!Number.isInteger(input.version)) fail('VALIDATION', '删除或恢复任务必须提供当前 version')
-    checkVersion(input, task.version)
-    if (restore !== Boolean(task.deletedAt)) fail('INVALID_STATUS', restore ? '任务不在回收站' : '任务已在回收站')
+    const rec = rowToRecord(stmt.getIncludingDeleted.get(id))
+    if (!rec) fail('NOT_FOUND', `${label}不存在`)
+    if (rec.kind !== kind) fail('VALIDATION', `只能删除或恢复${label}`)
+    if (!Number.isInteger(input.version)) fail('VALIDATION', `删除或恢复${label}必须提供当前 version`)
+    checkVersion(input, rec.version)
+    if (restore !== Boolean(rec.deletedAt)) fail('INVALID_STATUS', restore ? `${label}不在回收站` : `${label}已在回收站`)
+    if (getRecord(rec.projectId)?.status === 'archived') fail('PROJECT_ARCHIVED', '请先恢复已归档的项目')
     if (restore) {
-      // Revalidate links: a parent or predecessor can itself have been removed since deletion.
-      for (const ref of [task.parentId, ...(task.dependsOn ?? [])]) {
-        if (!ref) continue
-        const linked = stmt.getIncludingDeleted.get(ref)
-        if (linked?.deleted_at) fail('INVALID_REFERENCE', `请先恢复关联任务「${linked.title}」`)
+      if (kind === 'task') {
+        for (const ref of [rec.parentId, ...(rec.dependsOn ?? []), rec.meta?.milestoneId]) {
+          if (!ref) continue
+          const linked = stmt.getIncludingDeleted.get(ref)
+          if (linked?.deleted_at) fail('INVALID_REFERENCE', `请先恢复关联${linked.kind === 'milestone' ? '里程碑' : '任务'}「${linked.title}」`)
+        }
       }
-      validateGraph(task)
-      if (task.parentId && task.status !== 'done' && getRecord(task.parentId).status === 'done') {
+      validateGraph(rec)
+      if (kind === 'task' && rec.parentId && rec.status !== 'done' && getRecord(rec.parentId).status === 'done') {
         fail('INVALID_REFERENCE', '请先重新打开已验收的父任务')
       }
     } else {
-      if (getRecord(task.projectId)?.status === 'archived') fail('PROJECT_ARCHIVED', '请先恢复已归档的项目')
-      const blocker = db.prepare(`SELECT title FROM records WHERE deleted_at IS NULL AND (
+      const blocker = db.prepare(`SELECT kind, title FROM records WHERE deleted_at IS NULL AND (
         parent_id = $id OR EXISTS (SELECT 1 FROM json_each(depends_on) WHERE value = $id)
+        OR (kind = 'task' AND json_extract(meta, '$.milestoneId') = $id)
         OR (kind = 'rule' AND (json_extract(meta, '$.trigger.recordId') = $id OR json_extract(meta, '$.action.target') = $id))
       ) LIMIT 1`).get({ $id: id })
+      if (blocker && kind === 'milestone') fail('MILESTONE_IN_USE', `请先解除${blocker.kind === 'rule' ? '规则' : '任务'}「${blocker.title}」与该里程碑的关联`)
       if (blocker) fail('TASK_IN_USE', `请先解除「${blocker.title}」对该任务的引用`)
     }
     const now = nowIso()
     db.prepare('UPDATE records SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ? AND version = ?')
-      .run(restore ? null : now, now, id, task.version)
-    traceAppend(id, input.op, actor, now, { refs: refsOf(task) })
+      .run(restore ? null : now, now, id, rec.version)
+    traceAppend(id, input.op, actor, now, { refs: refsOf(rec) })
     return { record: rowToRecord(stmt.getIncludingDeleted.get(id)) }
   }
 
@@ -1019,7 +1025,7 @@ export function createProjectStore({ root } = {}) {
       norm.kind = input.kind ?? null
       norm.projectId = input.projectId ?? null
       norm.record = input.record === undefined ? null : canonicalRecord(input.record)
-    } else if (input.op === 'taskDelete' || input.op === 'taskRestore') {
+    } else if (trashOps.includes(input.op)) {
       norm.id = input.id
       norm.version = input.version
     } else if (input.op === 'projectDelete') {
@@ -1112,6 +1118,7 @@ export function createProjectStore({ root } = {}) {
     if (!isObject(input)) fail('VALIDATION', 'input 必须是对象')
     if (typeof input.op !== 'string' || !OPS.has(input.op)) fail('VALIDATION', `op 必须是 ${[...OPS].join(' ')} 之一`)
     const actor = actorOf(input)
+    if (trashOps.includes(input.op)) return opTrash(input, actor)
     switch (input.op) {
       case 'snapshot': return opSnapshot(input)
       case 'search': return opSearch(input)
@@ -1119,8 +1126,6 @@ export function createProjectStore({ root } = {}) {
       case 'update': return opUpdate(input, actor)
       case 'transition': return opTransition(input, actor)
       case 'convert': return opConvert(input, actor)
-      case 'taskDelete':
-      case 'taskRestore': return opTaskTrash(input, actor)
       case 'projectDelete': return opProjectDelete(input)
       case 'groupCreate': return opGroupCreate(input)
       case 'groupRename': return opGroupRename(input)

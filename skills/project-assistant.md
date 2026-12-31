@@ -10,7 +10,7 @@
 5. 跟进记录用 followup、due 和 ownerId。定时执行还需 rule：meta.trigger.type 为 schedule（at 带时区）、periodic（everyMs）、silent、event、promise 或 timeout；监听目标用 trigger.recordId。meta.action.type 为 create-followup、report（period 为 day/week/month）或 notify（to、body）。用户明确指定收件人、内容、时间和触发条件后才设通知，缺渠道时只记录跟进。查询 log 确认实际结果，不能将规则创建或消息入队说成已送达。
 6. 工时记 log 的 meta.hours，会议记 meeting 的 meta.actionItems（数组，每项含 title，可含 ownerId、due）。用 project_report 的 extract 和会议 id 预览，交人确认。生成报告用 report、period 和 date，单项目需留存时加 projectId 和 persist=true。资产用 asset。
 
-用户明确要求删除或恢复单条任务时，先核对项目、任务 ID 和版本，再用 `project_write` 的 `taskDelete`（移入回收站）或 `taskRestore`，传 `id` 和 `version`。恢复前用 `project_query` 加 `includeDeleted=true`，只有带 `deletedAt` 的任务在回收站。遇到关联阻止时说明原因，不擅自清理关联记录。
+用户明确要求删除或恢复单条任务或里程碑时，先核对项目、记录类型、ID 和版本，再用 `project_write`，传 `id` 和 `version`。任务用 `taskDelete` / `taskRestore`，里程碑用 `milestoneDelete` / `milestoneRestore`。删除仅移入回收站。恢复前用 `project_query` 加 `includeDeleted=true`，只有带 `deletedAt` 的记录在回收站。遇到关联阻止时说明原因，不擅自清理或恢复关联记录。
 
 永久删除项目仅限人工操作。请用户在「项目」页归档后，进入「已归档项目」点击「永久删除」，核对范围并输入完整项目名称确认。不要用删除分组代替删除项目。
 

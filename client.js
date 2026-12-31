@@ -132,7 +132,7 @@
       'group.archived': '项目已归档，可在「已归档项目」中恢复或永久删除',
       'project.delete': '永久删除',
       'project.deleteTitle': '永久删除项目',
-      'project.deleteWarning': '将删除此项目、项目下的全部 {count} 条记录（包括回收站中的任务、报告、自动化规则等）及操作历史。联系人和分组会保留。此操作无法撤销。',
+      'project.deleteWarning': '将删除此项目、项目下的全部 {count} 条记录（包括回收站中的任务和里程碑、报告、自动化规则等）及操作历史。联系人和分组会保留。此操作无法撤销。',
       'project.confirmTitle': '输入完整项目名称以确认删除',
       'project.deleting': '正在删除…',
       'project.deleted': '项目已永久删除',
@@ -438,13 +438,21 @@
       'task.move': '移动',
       'task.open': '打开',
       'task.more': '更多操作 · {title}',
+      'milestone.delete': '删除里程碑',
+      'milestone.confirm': '里程碑将从概览和列表中移除，不会删除任务。你可以在「任务 → 回收站」恢复里程碑。',
+      'milestone.inUse': '请先解除以下任务或规则与里程碑的关联：',
+      'milestone.changedLinks': '里程碑的关联已变化。请刷新后重新核对。',
+      'milestone.restoreFirst': '请先恢复里程碑「{title}」',
+      'milestone.deleted': '里程碑已移入回收站',
+      'milestone.restored': '里程碑已恢复',
+      'milestone.stale': '里程碑已变更或不存在。请关闭窗口，核对后再操作。',
       'task.delete': '删除任务',
       'task.confirm': '任务将从看板和统计中移除。你可以在「任务 → 回收站」恢复到原状态。',
       'task.moveToTrash': '移入回收站',
       'task.deleted': '任务已移入回收站',
       'task.trash': '回收站',
-      'task.trashTitle': '任务回收站',
-      'task.emptyTrash': '回收站中没有任务',
+      'task.trashTitle': '任务与里程碑回收站',
+      'task.emptyTrash': '回收站为空',
       'task.deletedAt': '删除于 {date}',
       'task.restored': '任务已恢复',
       'task.archived': '请先恢复已归档的项目',
@@ -559,7 +567,7 @@
       'group.archived': 'Project archived. Restore or permanently delete it in Archived projects.',
       'project.delete': 'Delete permanently',
       'project.deleteTitle': 'Permanently delete project',
-      'project.deleteWarning': 'This deletes the project, all {count} related records (including trashed tasks, reports and automation rules), and their history. Contacts and groups are kept. This cannot be undone.',
+      'project.deleteWarning': 'This deletes the project, all {count} related records (including trashed tasks and milestones, reports and automation rules), and their history. Contacts and groups are kept. This cannot be undone.',
       'project.confirmTitle': 'Enter the full project name to confirm deletion',
       'project.deleting': 'Deleting…',
       'project.deleted': 'Project permanently deleted',
@@ -865,13 +873,21 @@
       'task.move': 'Move',
       'task.open': 'Open',
       'task.more': 'More actions · {title}',
+      'milestone.delete': 'Delete milestone',
+      'milestone.confirm': 'This removes the milestone from the overview and lists without deleting tasks. Restore it from Tasks → Trash.',
+      'milestone.inUse': 'Unlink these tasks or rules from the milestone first:',
+      'milestone.changedLinks': 'The milestone links changed. Refresh and review them before trying again.',
+      'milestone.restoreFirst': 'Restore the milestone “{title}” first',
+      'milestone.deleted': 'Milestone moved to trash',
+      'milestone.restored': 'Milestone restored',
+      'milestone.stale': 'This milestone changed or no longer exists. Close this dialog and check again.',
       'task.delete': 'Delete task',
       'task.confirm': 'This task will leave the board and counts. Restore it to its original status from Tasks → Trash.',
       'task.moveToTrash': 'Move to trash',
       'task.deleted': 'Task moved to trash',
       'task.trash': 'Trash',
-      'task.trashTitle': 'Task trash',
-      'task.emptyTrash': 'No tasks in trash',
+      'task.trashTitle': 'Task and milestone trash',
+      'task.emptyTrash': 'Trash is empty',
       'task.deletedAt': 'Deleted {date}',
       'task.restored': 'Task restored',
       'task.archived': 'Restore the archived project first',
@@ -1725,11 +1741,15 @@
           await refresh().catch(function () { /* deletion committed; retry only the refresh */ })
           return result
         },
-        async taskRestore(record, requestId) {
-          return writeRecord('taskRestore', { id: record.id, version: record.version, requestId: requestId })
+        async restore(record, requestId) {
+          if (record.kind !== 'task' && record.kind !== 'milestone') throw new Error('not supported')
+          return writeRecord(record.kind + 'Restore', { id: record.id, version: record.version, requestId: requestId })
         },
         async remove(record, requestId) {
-          if (record.kind === 'task') return writeRecord('taskDelete', { id: record.id, version: record.version, requestId: requestId || groupRequestId('taskDelete') })
+          if (record.kind === 'task' || record.kind === 'milestone') {
+            var op = record.kind + 'Delete'
+            return writeRecord(op, { id: record.id, version: record.version, requestId: requestId || groupRequestId(op) })
+          }
           // Other records can only be closed or paused.
           if (record.kind === 'inbox') return this.transition(record, record.status === 'closed' ? 'open' : 'closed')
           if (STATUSES[record.kind]) return this.transition(record, STATUSES[record.kind][0] === 'active' ? 'paused' : 'closed')
@@ -2883,8 +2903,8 @@
               boardKind === 'task' && h('div', { className: 'dkw-tabs' },
                 h('button', { type: 'button', className: 'dkw-tab', 'aria-selected': viewMode === 'board', onClick: function () { setViewMode('board') } }, tr('task.board')),
                 h('button', { type: 'button', className: 'dkw-tab', 'aria-selected': viewMode === 'list', onClick: function () { setViewMode('list') } }, tr('task.list'))),
-              boardKind === 'task' && h('button', { type: 'button', className: 'dkw-btn', onClick: function () { props.onTrash() } }, tr('task.trash')),
-              h('button', { type: 'button', className: 'dkw-btn dkw-btn-primary', onClick: function () { props.onNew(boardKind) } }, tr('task.new')))),
+              (boardKind === 'task' || boardKind === 'milestone') && h('button', { type: 'button', className: 'dkw-btn', onClick: function () { props.onTrash() } }, tr('task.trash')),
+              h('button', { type: 'button', className: 'dkw-btn dkw-btn-primary', onClick: function () { props.onNew(boardKind) } }, tr('form.new', { kind: kindLabel(boardKind) })))),
           h('div', { className: 'dkw-pager' }, kindTabs),
           boardKind === 'task' && viewMode === 'board'
             ? h(TaskBoard, { records: records, tasks: filtered, api: api, onOpen: props.onOpenRecord, onNew: props.onNew, onDelete: props.onDeleteTask })
@@ -3043,7 +3063,7 @@
           h(MeetingActions, { h: h, record: rec, records: records, api: api })),
         h('div', { key: 'edit', className: 'dkw-row', style: { marginTop: '6px' } },
           h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onEdit(rec); props.onClose() } }, tr('common.edit')),
-          kind === 'task' && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-danger', disabled: busy, onClick: function () { props.onDeleteTask(rec) } }, tr('task.delete'))),
+          (kind === 'task' || kind === 'milestone') && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-danger', disabled: busy || api.find(rec.projectId)?.status === 'archived', onClick: function () { props.onDelete(rec) } }, tr(kind + '.delete'))),
         note && h('div', { key: 'note', className: 'dkw-tag' }, note)
       ]
       return h(React.Fragment, null, propsChildren)
@@ -3575,7 +3595,8 @@
           h('div', { className: 'dkw-row dkw-row-wrap' },
             focus && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onOpen(focus) } }, tr('orbit.details')),
             props.writable && task && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onEdit(task) } }, tr(g.record || !props.milestones.length ? 'common.edit' : 'orbit.link')),
-            props.writable && g.record && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onNew('task', g.id) } }, '＋ ' + tr('task.new'))),
+            props.writable && g.record && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', onClick: function () { props.onNew('task', g.id) } }, '＋ ' + tr('task.new')),
+            props.writable && g.record && !task && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-danger', onClick: function () { props.onDelete(g.record) } }, tr('milestone.delete'))),
           h('div', { key: keyOf(g.id), className: 'dkw-orbit-list' }, g.tasks.map(function (t) {
             return h('button', { key: t.id, type: 'button', className: 'dkw-orbit-row', 'aria-pressed': task === t, onClick: function () { pick(g, task === t ? null : t) } },
               h('i', { className: 'dkw-orbit-dot', style: { background: orbitColor(t.status) } }),
@@ -3638,7 +3659,7 @@
             project.detail && h('p', { style: { margin: '8px 0 0', fontSize: '12.5px', lineHeight: 1.6, whiteSpace: 'pre-wrap' } }, project.detail)),
           h(MilestoneOrbit, { records: records, tasks: tasks, done: done, pct: pct, writable: project.status !== 'archived',
             milestones: recordsByKind(records, 'milestone').filter(function (m) { return m.projectId === projectId }).sort(byDueAsc),
-            onOpen: props.onOpenRecord, onEdit: props.onEdit,
+            onOpen: props.onOpenRecord, onEdit: props.onEdit, onDelete: props.onDeleteMilestone,
             onNew: function (kind, id) { setCreateKind({ kind: kind, projectId: projectId, milestoneId: id }) } }),
           h('div', { className: 'dkw-card' },
             h('h2', null, tr('ws.activity')),
@@ -3735,9 +3756,9 @@
       var [searchBusy, setSearchBusy] = useState(false)
       var [form, setForm] = useState(null) // { kind, editing, defaults }
       var [openRecordId, setOpenRecordId] = useState(null)
-      var [taskDialog, setTaskDialog] = useState(null)
+      var [trashDialog, setTrashDialog] = useState(null)
       var headingRef = useRef(null)
-      var taskLock = useRef(false)
+      var trashLock = useRef(false)
       var [collapsedGroups, setCollapsedGroups] = useState(function () { return readCollapsePrefs(NAV_COLLAPSE_KEY) })
       var [projectDirOpen, setProjectDirOpen] = useState(false)
       var openRecord = openRecordId ? asArray(records).find(function (r) { return r && r.id === openRecordId }) : null
@@ -3773,63 +3794,76 @@
       }
       function onEdit(rec) { setForm({ kind: rec.kind, editing: rec, defaults: {} }) }
       function onOpenRecord(rec) { setOpenRecordId(rec && rec.id || null) }
-      function onDeleteTask(task) { setTaskDialog({ task: task, requestId: groupRequestId('taskDelete') }) }
-      function onTrash(id) { setTaskDialog({ projectId: id, requestId: groupRequestId('taskRestore') }) }
-      function closeTaskDialog() { if (!taskLock.current) setTaskDialog(null) }
-      async function changeTrash(task) {
-        if (taskLock.current) return
-        taskLock.current = true
-        var restoring = !!task.deletedAt
-        setTaskDialog({ ...taskDialog, busy: task.id, error: '' })
+      function requestDelete(record) { setTrashDialog({ record: record, requestId: groupRequestId(record.kind + 'Delete') }) }
+      function onTrash(id) { setTrashDialog({ projectId: id, requestId: groupRequestId('restore') }) }
+      function closeTrashDialog() { if (!trashLock.current) setTrashDialog(null) }
+      async function changeTrash(record) {
+        if (trashLock.current) return
+        trashLock.current = true
+        var restoring = !!record.deletedAt
+        setTrashDialog({ ...trashDialog, busy: record.id, error: '' })
         try {
-          if (restoring) await api.taskRestore(task, taskDialog.requestId + ':' + task.id + ':' + task.version)
+          if (restoring) await api.restore(record, trashDialog.requestId + ':' + record.id + ':' + record.version)
           else {
-            await api.remove(task, taskDialog.requestId)
+            await api.remove(record, trashDialog.requestId)
             setOpenRecordId(null)
           }
-          setTaskDialog(restoring ? { projectId: taskDialog.projectId, requestId: taskDialog.requestId } : null)
-          toast(tr(restoring ? 'task.restored' : 'task.deleted'))
+          setTrashDialog(restoring ? { projectId: trashDialog.projectId, requestId: trashDialog.requestId } : null)
+          toast(tr(record.kind + (restoring ? '.restored' : '.deleted')))
         } catch (err) {
-          setTaskDialog({ ...taskDialog, busy: null, error: err.message || String(err) })
-        } finally { taskLock.current = false }
+          var message = err.message || String(err)
+          if (err.code === 'MILESTONE_IN_USE') {
+            await api.refresh().catch(function () { /* keep the refresh error banner */ })
+            message = tr('milestone.changedLinks')
+          }
+          setTrashDialog({ ...trashDialog, busy: null, error: message })
+        } finally { trashLock.current = false }
       }
-      function taskModal() {
-        if (!taskDialog) return null
-        var task = taskDialog.task, busy = taskDialog.busy
-        var close = busy ? null : closeTaskDialog
-        var error = taskDialog.error
-        var title = tr(task ? 'task.delete' : 'task.trashTitle')
+      function trashModal() {
+        if (!trashDialog) return null
+        var record = trashDialog.record, busy = trashDialog.busy
+        var close = busy ? null : closeTrashDialog
+        var error = trashDialog.error
+        var title = tr(record ? record.kind + '.delete' : 'task.trashTitle')
         var content
-        if (task) {
-          var current = api.find(task.id)
-          var stale = !current || current.version !== task.version
-          var archived = api.find(task.projectId)?.status === 'archived'
-          if (!busy && (stale || archived)) error = tr(stale ? 'task.stale' : 'task.archived')
+        if (record) {
+          var current = api.find(record.id)
+          var stale = !current || current.version !== record.version
+          var archived = api.find(record.projectId)?.status === 'archived'
+          var blockers = record.kind !== 'milestone' || stale || archived ? [] : records.filter(function (r) {
+            if (r.kind === 'task') return r.meta?.milestoneId === record.id
+            return r.kind === 'rule' && (r.meta?.trigger?.recordId === record.id || r.meta?.action?.target === record.id)
+          })
+          if (!busy && (stale || archived)) error = tr(stale ? record.kind + '.stale' : 'task.archived')
+          if (blockers.length) error = h('div', { style: { overflowWrap: 'anywhere' } }, tr('milestone.inUse'),
+            blockers.map(function (r) { return h('div', { key: r.id }, kindLabel(r.kind), ' · ', r.title) }))
           content = h('div', { className: 'dkw-stack', style: { overflowWrap: 'anywhere' } },
-            h('strong', null, task.title),
-            h('small', { className: 'dkw-muted' }, projectName(records, task.projectId), ' · ', statusLabel(task.status)),
-            h('span', null, tr('task.confirm')))
+            h('strong', null, record.title),
+            h('small', { className: 'dkw-muted' }, projectName(records, record.projectId), ' · ', statusLabel(record.status)),
+            !blockers.length && h('span', null, tr(record.kind + '.confirm')))
         } else {
-          if (taskDialog.projectId) title += ' · ' + projectName(records, taskDialog.projectId)
-          var items = snap.trash.filter(function (r) { return !taskDialog.projectId || r.projectId === taskDialog.projectId }).sort(byUpdatedDesc)
+          if (trashDialog.projectId) title += ' · ' + projectName(records, trashDialog.projectId)
+          var items = snap.trash.filter(function (r) { return !trashDialog.projectId || r.projectId === trashDialog.projectId }).sort(byUpdatedDesc)
+          var milestones = new Map(items.filter(function (r) { return r.kind === 'milestone' }).map(function (r) { return [r.id, r] }))
           content = items.length ? h('div', { className: 'dkw-list' }, items.map(function (r) {
             var frozen = api.find(r.projectId)?.status === 'archived'
+            var prerequisite = r.kind === 'task' && milestones.get(r.meta?.milestoneId)
             return h('div', { key: r.id, className: 'dkw-row' },
               h('div', { className: 'dkw-grow', style: { overflowWrap: 'anywhere' } },
                 h('strong', null, r.title),
-                h('div', { className: 'dkw-muted' }, projectName(records, r.projectId), ' · ', statusLabel(r.status), ' · ', tr('task.deletedAt', { date: fmtDate(r.deletedAt, true) })),
-                frozen && h('small', null, tr('task.archived'))),
-              h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', disabled: !!busy || frozen,
-                'aria-label': tr('group.restore') + ' · ' + r.title, onClick: function () { return changeTrash(r) } }, busy === r.id ? tr('form.saving') : tr('group.restore')))
+                h('div', { className: 'dkw-muted' }, kindLabel(r.kind), ' · ', projectName(records, r.projectId), ' · ', statusLabel(r.status), ' · ', tr('task.deletedAt', { date: fmtDate(r.deletedAt, true) })),
+                frozen ? h('small', null, tr('task.archived')) : prerequisite && h('small', null, tr('milestone.restoreFirst', { title: prerequisite.title }))),
+              h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm', disabled: !!busy || frozen || !!prerequisite,
+                'aria-label': tr('group.restore') + ' · ' + kindLabel(r.kind) + ' · ' + r.title, onClick: function () { return changeTrash(r) } }, busy === r.id ? tr('form.saving') : tr('group.restore')))
           })) : h('div', { className: 'dkw-muted' }, tr('task.emptyTrash'))
         }
         return h(Modal, { title: title, onClose: close, focusCancel: true, returnFocus: headingRef },
           content,
           error && h('div', { className: 'dkw-banner dkw-banner-err', role: 'alert' }, error),
           h('div', { className: 'dkw-modal-foot' },
-            h('button', { type: 'button', className: 'dkw-btn', 'data-cancel': true, disabled: !!busy, onClick: close }, tr(task ? 'common.cancel' : 'common.close')),
-            task && h('button', { type: 'button', className: 'dkw-btn dkw-btn-danger', disabled: !!busy || stale || archived,
-              onClick: function () { return changeTrash(task) } }, busy ? tr('form.saving') : tr('task.moveToTrash'))))
+            h('button', { type: 'button', className: 'dkw-btn', 'data-cancel': true, disabled: !!busy, onClick: close }, tr(record ? 'common.cancel' : 'common.close')),
+            record && h('button', { type: 'button', className: 'dkw-btn dkw-btn-danger', disabled: !!busy || stale || archived || blockers.length > 0,
+              onClick: function () { return changeTrash(record) } }, busy ? tr('form.saving') : tr('task.moveToTrash'))))
       }
       function onOpenProject(project) { api.setView({ name: 'space' }, project.id) }
       function onSaved() { toast(tr('common.saved')) }
@@ -3849,7 +3883,7 @@
       }
 
       var common = { records: records, groups: groups, api: api, projectId: projectId, onNew: onNew, onEdit: onEdit, onOpenRecord: onOpenRecord, onOpenProject: onOpenProject, onSaved: onSaved,
-        trash: snap.trash, onTrash: onTrash, onDeleteTask: onDeleteTask }
+        trash: snap.trash, onTrash: onTrash, onDeleteTask: requestDelete, onDeleteMilestone: requestDelete }
       var body = null
       if (viewName === 'projects') body = h(ProjectsView, common)
       else if (viewName === 'tasks') body = h(TasksView, common)
@@ -3994,10 +4028,10 @@
 
       var openDrawer = openRecord ? h(Drawer, {
         title: (openRecord.title || tr('common.noneTitle')),
-        onClose: taskDialog ? null : function () { setOpenRecordId(null) },
+        onClose: trashDialog ? null : function () { setOpenRecordId(null) },
         icon: h('span', { className: 'dkw-pill dkw-pill-mute' }, kindLabel(openRecord.kind))
       }, h(RecordDetail, {
-        record: openRecord, records: records, api: api, onDeleteTask: onDeleteTask,
+        record: openRecord, records: records, api: api, onDelete: requestDelete,
         onClose: function () { setOpenRecordId(null) },
         onOpenRecord: function (rec) { setOpenRecordId(rec && rec.id || null) },
         onEdit: function (rec) { setOpenRecordId(null); onEdit(rec) }
@@ -4034,7 +4068,7 @@
             overlay,
             openDrawer,
             formDialog,
-            taskModal(),
+            trashModal(),
             snap.toast && h('div', { className: 'dkw-toast', role: 'status' }, snap.toast))))
     }
 
