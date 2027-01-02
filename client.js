@@ -420,6 +420,7 @@
       'task.board': '看板',
       'task.list': '列表',
       'task.subtasks': '子任务',
+      'task.subProgress': '子任务已完成 {done}/{total}',
       'task.subAdd': '添加子任务',
       'task.subPlaceholder': '子任务标题',
       'task.parent': '上级任务',
@@ -435,14 +436,14 @@
       'task.ownerAll': '全部负责人',
       'task.col': '列',
       'task.emptyCol': '暂无任务',
-      'task.drag': '用鼠标拖到其他列，触屏可用状态下拉框',
+      'task.drag': '点击查看详情，拖到其他列可更改状态',
+      'task.open': '查看详情',
       'task.matterClosed': '关联事项已关闭',
       'task.parentDone': '请先重新打开父任务',
       'task.subtasksPending': '子任务尚未全部完成',
       'task.drop': '松开移至「{status}」',
       'task.changeStatus': '变更「{title}」的状态',
       'task.move': '移动',
-      'task.open': '打开',
       'task.more': '更多操作 · {title}',
       'milestone.delete': '删除里程碑',
       'milestone.confirm': '里程碑将从概览和列表中移除，不会删除任务。你可以在「任务 → 回收站」恢复里程碑。',
@@ -861,6 +862,7 @@
       'task.board': 'Board',
       'task.list': 'List',
       'task.subtasks': 'Subtasks',
+      'task.subProgress': '{done}/{total} subtasks completed',
       'task.subAdd': 'Add subtask',
       'task.subPlaceholder': 'Subtask title',
       'task.parent': 'Parent task',
@@ -876,14 +878,14 @@
       'task.ownerAll': 'All owners',
       'task.col': 'Lane',
       'task.emptyCol': 'No tasks',
-      'task.drag': 'Drag to another column with a mouse. On touchscreens, use the status menu.',
+      'task.drag': 'Click for details or drag to another column to change status',
+      'task.open': 'View details',
       'task.matterClosed': 'The linked matter is closed',
       'task.parentDone': 'Reopen the parent task first',
       'task.subtasksPending': 'Finish all subtasks first',
       'task.drop': 'Drop to move to {status}',
       'task.changeStatus': 'Change status of {title}',
       'task.move': 'Move',
-      'task.open': 'Open',
       'task.more': 'More actions · {title}',
       'milestone.delete': 'Delete milestone',
       'milestone.confirm': 'This removes the milestone from the overview and lists without deleting tasks. Restore it from Tasks → Trash.',
@@ -1281,6 +1283,7 @@
     '.dkw-item-sub{font-size:11.5px;color:var(--wb-muted);display:flex;gap:8px;flex-wrap:wrap;margin-top:1px}',
     '.dkw-item-detail{font-size:12px;color:var(--wb-muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
     '.dkw-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}',
+    '@container(max-width:1060px){.dkw-board{grid-template-columns:repeat(2,minmax(0,1fr))}}',
     '@media (max-width:900px){.dkw-board{grid-template-columns:repeat(2,minmax(0,1fr))}}',
     '@media (max-width:600px){.dkw-board{grid-template-columns:1fr}}',
     '.dkw-lane{background:var(--wb-panel);border:1px solid var(--wb-edge);border-radius:12px;padding:9px;min-width:0;min-height:108px}',
@@ -1294,13 +1297,28 @@
     '.dkw-card-item[draggable=true]:active{cursor:grabbing}',
     '.dkw-card-item.dkw-dragging{opacity:.5}',
     '.dkw-card-item[aria-busy=true]{cursor:progress;opacity:.7}',
-    '.dkw-task-options .dkw-drag-handle{height:18px;width:12px}',
     '.dkw-card-item:hover{border-color:var(--wb-accent)}',
     '.dkw-card-item-title{font-size:12.5px;font-weight:600;margin-bottom:4px}',
-    '.dkw-task-name{overflow-wrap:anywhere;text-align:left;color:inherit;background:none;border:0;padding:0;cursor:pointer}',
-    '.dkw-task-options{display:flex;align-items:flex-start;gap:4px;flex-wrap:wrap}',
-    '.dkw-task-options>.dkw-icon-btn{flex:none;margin-top:-4px}',
-    '.dkw-task-options>.dkw-btn{flex-basis:100%;margin:4px 0 8px}',
+    '.dkw-lane .dkw-card-item:last-child{margin-bottom:0}',
+    '.dkw-task-head{display:flex;align-items:flex-start;gap:6px;position:relative}',
+    '.dkw-task-head .dkw-task-name{min-height:26px;font-weight:600;overflow-wrap:anywhere;text-align:left;color:inherit;background:none;border:0;padding:0;cursor:pointer}',
+    '.dkw-task-name:hover{color:var(--wb-accent)}',
+    '.dkw-task-options{flex:none}',
+    '.dkw-task-options>.dkw-icon-btn{display:grid;font-size:17px}',
+    '.dkw-task-options>.dkw-icon-btn:is(:hover,[aria-expanded=true]){background:var(--wb-panel);color:var(--wb-ink)}',
+    '.dkw-task-menu{position:absolute;z-index:2;top:28px;right:0;display:grid;width:min(144px,100%);padding:4px;background:var(--wb-panel);border:1px solid var(--wb-edge);border-radius:9px;box-shadow:0 4px 14px var(--wb-edge);scroll-margin-block:6px}',
+    '.dkw-task-menu button{padding:6px 8px;border:none;border-radius:5px;background:none;color:inherit;text-align:left;font-size:12px;cursor:pointer;overflow-wrap:anywhere}',
+    '.dkw-task-menu button:hover{background:var(--wb-base)}',
+    '.dkw-task-menu .dkw-btn-danger{color:var(--wb-red)}',
+    '.dkw-lane .dkw-card-item-meta{gap:4px 8px;margin-top:3px;font-size:11.5px;overflow-wrap:anywhere}',
+    '.dkw-lane .dkw-select{width:auto;max-width:100%;height:26px;padding:0 2px;border-color:transparent;background:var(--wb-base);color:inherit;font:inherit;cursor:pointer}',
+    '.dkw-lane .dkw-select:disabled{cursor:default}',
+    '.dkw-lane .dkw-select:enabled:hover,.dkw-lane .dkw-task-progress:hover{background:var(--wb-panel);color:var(--wb-ink)}',
+    '.dkw-lane .dkw-select:focus,.dkw-lane button:focus-visible{outline:2px solid var(--wb-accent);outline-offset:1px}',
+    '.dkw-task-owner,.dkw-lane .dkw-subtask .dkw-ellipsis{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.dkw-lane .dkw-pill{max-width:100%;white-space:normal}',
+    '.dkw-lane .dkw-task-progress{display:flex;align-items:center;gap:4px;min-height:26px;border:0;border-radius:6px;padding:0 4px;background:none;color:inherit;font:inherit;cursor:pointer;font-variant-numeric:tabular-nums}',
+    '@media(any-pointer:coarse){.dkw-task-options>.dkw-icon-btn{width:36px;height:36px}.dkw-task-menu{top:38px}.dkw-lane :is(.dkw-task-name,.dkw-select,.dkw-task-progress,.dkw-subtask,.dkw-task-menu button){min-height:36px}}',
     '.dkw-card-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--wb-muted)}',
     '.dkw-card-actions{display:flex;align-items:center;gap:4px;margin-top:7px}',
     '.dkw-subtasks{margin:6px 0 0;padding:0 0 0 4px;list-style:none;border-left:2px solid var(--wb-edge);display:flex;flex-direction:column;gap:3px}',
@@ -1813,11 +1831,11 @@
     }
 
     // ---- Record lists -------------------------------------------------------
+    // Both the picker and drag preview follow opTransition. The host rechecks on save.
+    var taskDropTargets = { todo: ['doing', 'done'], doing: ['todo', 'review', 'done'], review: ['done'], done: ['todo'] }
     function StatusSelect(props) {
       var record = props.record
-      var options = STATUSES[record.kind]
-      if (!options) return null
-      var busyRef = props.busyRef
+      var options = STATUSES.task.filter(function (s) { return s === record.status || taskDropTargets[record.status].includes(s) })
       return h(Select, {
         small: true, value: record.status, options: options.map(function (s) { return { value: s, label: statusLabel(s) } }),
         disabled: props.disabled, ariaLabel: props.ariaLabel,
@@ -2934,30 +2952,39 @@
                   : h(EmptyState, { icon: '☑' }, tr('common.none')))))
     }
 
-    // Preview routes allowed by opTransition. The host rechecks the latest records on drop.
-    var taskDropTargets = { todo: ['doing', 'done'], doing: ['todo', 'review', 'done'], review: ['done'], done: ['todo'] }
     function TaskBoard(props) {
       var [optionsId, setOptionsId] = useState(null)
+      var [expanded, setExpanded] = useState([])
       var [dragging, setDragging] = useState(null)
       var [dropLane, setDropLane] = useState(null)
       var [saving, setSaving] = useState([])
       var dragRef = useRef(null)
       var fromControl = useRef(false)
+      var menuRef = useRef(null)
+      useEffect(function () {
+        if (menuRef.current) menuRef.current.scrollIntoView({ block: 'nearest' })
+      }, [optionsId])
       var records = props.records
       var api = props.api
       var lanes = STATUSES.task
+      var today = todayStr()
       var byId = new Map()
-      var pendingParents = new Set()
+      var subgroups = new Map()
       records.forEach(function (r) {
         byId.set(r.id, r)
-        if (r.kind === 'task' && r.parentId && r.status !== 'done') pendingParents.add(r.parentId)
+        if (r.kind !== 'task' || !r.parentId) return
+        if (!subgroups.has(r.parentId)) subgroups.set(r.parentId, { items: [], done: 0 })
+        var group = subgroups.get(r.parentId)
+        group.items.push(r)
+        if (r.status === 'done') group.done++
       })
       function lockReason(t) {
         if (byId.get(t.projectId)?.status === 'archived') return 'task.archived'
         if (byId.get(t.matterId)?.status === 'closed') return 'task.matterClosed'
         if (t.status === 'done' && byId.get(t.parentId)?.status === 'done') return 'task.parentDone'
         if (t.status === 'review') {
-          if (pendingParents.has(t.id)) return 'task.subtasksPending'
+          var group = subgroups.get(t.id)
+          if (group && group.done < group.items.length) return 'task.subtasksPending'
           if (asArray(t.dependsOn).some(function (id) { return byId.get(id)?.status !== 'done' })) return 'task.blockedReason'
         }
         return null
@@ -2987,6 +3014,10 @@
       function canDrop(t, lane) {
         return t && !locked(t) && taskDropTargets[t.status].includes(lane)
       }
+      function closeOptions(e) {
+        if (e) e.currentTarget.closest('.dkw-task-options').querySelector('[aria-expanded]').focus()
+        setOptionsId(null)
+      }
       return h('div', { className: 'dkw-board' },
         lanes.map(function (lane) {
           var items = props.tasks.filter(function (t) { return t.status === lane }).sort(byDueAsc)
@@ -3013,47 +3044,49 @@
             h('div', { className: 'dkw-lane-head' }, h('span', null, over ? tr('task.drop', { status: statusLabel(lane) }) : statusLabel(lane)), h('span', { className: 'dkw-count' }, String(items.length))),
             items.length === 0 && h('div', { className: 'dkw-muted', style: { fontSize: '11.5px', padding: '4px 2px' } }, tr('task.emptyCol')),
             items.map(function (t) {
-              var subs = subtasksOf(records, t.id)
+              var group = subgroups.get(t.id)
+              var showSubs = expanded.includes(t.id)
+              var owner = contactName(records, t.ownerId)
               var blocked = blockedBy(t, records)
-              var overdue = t.due && t.due < todayStr() && t.status !== 'done'
+              var due = dateOnly(t.due)
+              var overdue = due && due < today && t.status !== 'done'
               var reason = lockReason(t)
               var disabled = !!reason || saving.includes(t.id)
               return h('div', { key: t.id, className: 'dkw-card-item' + (dragging && dragging.id === t.id ? ' dkw-dragging' : ''),
                 draggable: !disabled, 'aria-busy': saving.includes(t.id),
                 onMouseDownCapture: function (e) { fromControl.current = !!e.target.closest('select,button:not(.dkw-task-name)') },
                 onDragStart: function (e) { startDrag(e, t) }, onDragEnd: clearDrag },
-                h('div', { className: 'dkw-task-options',
-                  onBlur: function (e) { if (!e.currentTarget.contains(e.relatedTarget)) setOptionsId(null) },
-                  onKeyDown: function (e) {
-                    if (e.key !== 'Escape' || optionsId !== t.id) return
-                    e.currentTarget.querySelector('[aria-expanded]').focus()
-                    setOptionsId(null)
-                  } },
-                  !disabled && h('span', { className: 'dkw-drag-handle', title: tr('task.drag'), 'aria-hidden': true }, '⋮⋮'),
-                  h('button', { type: 'button', className: 'dkw-card-item-title dkw-grow dkw-task-name', onClick: function () { props.onOpen(t) } }, t.title || tr('common.noneTitle')),
-                  h('button', { type: 'button', className: 'dkw-icon-btn', 'aria-expanded': optionsId === t.id,
-                    'aria-label': tr('task.more', { title: t.title }), title: tr('task.more', { title: t.title }),
-                    onClick: function (e) { if (e) e.currentTarget.focus(); setOptionsId(optionsId === t.id ? null : t.id) } }, '⋯'),
-                  optionsId === t.id && h('button', { type: 'button', className: 'dkw-btn dkw-btn-sm dkw-btn-danger',
-                    onMouseDown: function (e) { e.preventDefault() },
-                    onClick: function (e) {
-                      if (e) e.currentTarget.parentElement.querySelector('[aria-expanded]').focus()
-                      setOptionsId(null); props.onDelete(t)
-                    } }, tr('task.delete'))),
+                h('div', { className: 'dkw-task-head' },
+                  h('button', { type: 'button', className: 'dkw-grow dkw-task-name', title: tr(disabled ? 'task.open' : 'task.drag'), onClick: function () { props.onOpen(t) } }, kindTitle(t)),
+                  h('div', { className: 'dkw-task-options',
+                    onBlur: function (e) { if (!e.currentTarget.contains(e.relatedTarget)) setOptionsId(null) },
+                    onKeyDown: function (e) {
+                      if (e.key !== 'Escape' || optionsId !== t.id) return
+                      e.stopPropagation()
+                      closeOptions(e)
+                    } },
+                    h('button', { type: 'button', className: 'dkw-icon-btn', 'aria-expanded': optionsId === t.id,
+                      'aria-label': tr('task.more', { title: kindTitle(t) }), title: tr('task.more', { title: kindTitle(t) }),
+                      onClick: function (e) { if (e) e.currentTarget.focus(); setOptionsId(optionsId === t.id ? null : t.id) } }, '⋯'),
+                    optionsId === t.id && h('div', { ref: menuRef, className: 'dkw-task-menu', onMouseDown: function (e) { e.preventDefault() } },
+                      h('button', { type: 'button', onClick: function (e) { closeOptions(e); props.onNew('task', t) } }, tr('task.subAdd')),
+                      h('button', { type: 'button', className: 'dkw-btn-danger', onClick: function (e) { closeOptions(e); props.onDelete(t) } }, tr('task.delete'))))),
                 h('div', { className: 'dkw-card-item-meta' },
-                  t.ownerId && h('span', { className: 'dkw-row', style: { gap: '4px' } }, h(Avatar, { id: t.ownerId, name: contactName(records, t.ownerId) }), contactName(records, t.ownerId)),
-                  t.due && h('span', { className: overdue ? 'dkw-pill dkw-pill-red' : '' }, fmtDate(t.due)),
+                  h(StatusSelect, { record: t, disabled: disabled, ariaLabel: tr('task.changeStatus', { title: kindTitle(t) }), onTransition: changeStatus }),
+                  owner && h('span', { className: 'dkw-task-owner', title: owner }, owner),
+                  due && h('time', { dateTime: due, title: tr('field.due') + ' · ' + due, className: overdue ? 'dkw-pill dkw-pill-red' : '' },
+                    (overdue ? tr('task.overdue') + ' ' : '') + (due.slice(0, 4) === today.slice(0, 4) ? due.slice(5) : due)),
+                  hasMetaPriority(t) && h('span', { className: priorityPillClass(metaOf(t).priority) }, metaOf(t).priority),
+                  group && h('button', { type: 'button', className: 'dkw-task-progress', 'aria-expanded': showSubs,
+                    'aria-label': tr('task.subProgress', { done: group.done, total: group.items.length }),
+                    onClick: function () { setExpanded(function (ids) { return ids.includes(t.id) ? ids.filter(function (id) { return id !== t.id }) : ids.concat(t.id) }) } },
+                    h('span', { 'aria-hidden': true }, showSubs ? '▾' : '▸'), tr('task.subtasks') + ' ' + group.done + '/' + group.items.length),
                   reason && (reason !== 'task.blockedReason' || !blocked.length) && h('span', { className: 'dkw-muted' }, tr(reason)),
-                  blocked.length > 0 && h('span', { className: 'dkw-pill dkw-pill-amber', title: blocked.map(function (id) { return byId.get(id).title }).join(', ') }, tr('task.blocked')),
-                  hasMetaPriority(t) && h('span', { className: priorityPillClass(metaOf(t).priority) }, metaOf(t).priority)),
-                subs.length > 0 && h('ul', { className: 'dkw-subtasks' }, subs.map(function (s) {
+                  blocked.length > 0 && h('span', { className: 'dkw-pill dkw-pill-amber', title: blocked.map(function (id) { return byId.get(id).title }).join(', ') }, tr('task.blocked'))),
+                group && showSubs && h('ul', { className: 'dkw-subtasks' }, group.items.sort(byDueAsc).map(function (s) {
                   return h('li', { key: s.id }, h('button', { type: 'button', className: 'dkw-subtask', 'data-status': s.status, onClick: function () { props.onOpen(s) } },
-                    h('span', null, s.status === 'done' ? '☑' : '☐'), h('span', { className: 'dkw-ellipsis' }, s.title || s.id)))
-                })),
-                h('div', { className: 'dkw-card-actions' },
-                  h('div', { className: 'dkw-grow' }, h(StatusSelect, { record: t, disabled: disabled, ariaLabel: tr('task.changeStatus', { title: t.title }), onTransition: changeStatus })),
-                  h('button', { type: 'button', className: 'dkw-icon-btn', title: tr('task.subAdd'), onClick: function () { props.onNew('task', t) } }, '+'),
-                  h('button', { type: 'button', className: 'dkw-icon-btn', title: tr('task.open'), onClick: function () { props.onOpen(t) } }, '›')))
+                    h('span', { title: statusLabel(s.status) }, s.status === 'done' ? '✓' : '·'), h('span', { className: 'dkw-ellipsis' }, s.title || s.id)))
+                })))
             }))
         }))
     }
@@ -3883,7 +3916,8 @@
         var defaults = {}
         if (options && options.id) defaults.parentId = options.id
         if (options && options.defaults) defaults = Object.assign(defaults, options.defaults)
-        if (projectId) defaults.defaultProjectId = projectId
+        if (kind === 'task' && options && options.id) defaults.defaultProjectId = options.projectId
+        else if (projectId) defaults.defaultProjectId = projectId
         setForm({ kind: kind, editing: null, defaults: defaults })
       }
       function onEdit(rec) { setForm({ kind: rec.kind, editing: rec, defaults: {} }) }

@@ -1266,6 +1266,56 @@ function taskBoard(h) {
   return { lane, card }
 }
 
+test('task cards show progress before expanding the subtask list', async () => {
+  const { h } = await orbitWorkbench([
+    { id: 'parent', kind: 'task', title: '交付', status: 'doing' },
+    { id: 'a', kind: 'task', title: '草稿', status: 'done', parentId: 'parent' },
+    { id: 'b', kind: 'task', title: '校对', status: 'todo', parentId: 'parent' },
+  ])
+  h.props.api.setView({ name: 'tasks' }, null)
+  const card = () => taskBoard(h).card('parent')
+  const progress = () => collect(card(), n => n.type === 'button' && textOf(n).includes('子任务 1/2'))[0]
+  assert.equal(progress().props['aria-expanded'], false)
+  assert.doesNotMatch(textOf(card()), /草稿|校对/)
+  progress().props.onClick()
+  assert.equal(progress().props['aria-expanded'], true)
+  const child = collect(card(), n => n.type === 'button' && textOf(n).includes('校对'))[0]
+  child.props.onClick()
+  const detail = collect(h.renderRoot().main, n => n.type.name === 'RecordDetail')[0]
+  assert.equal(detail.props.record.id, 'b')
+  detail.props.onClose()
+  progress().props.onClick()
+  assert.doesNotMatch(textOf(card()), /草稿|校对/)
+})
+
+for (const view of ['tasks', 'space']) test(`${view} card: adding a subtask from More preselects the parent and project`, async () => {
+  const { h } = await orbitWorkbench([{ id: 't', kind: 'task', title: '交付', status: 'doing' }])
+  if (view === 'tasks') h.props.api.setView({ name: 'tasks' }, null)
+  else buttonWithText(h.renderView().tree, h.dict['space.tasks']).props.onClick()
+  const card = () => taskBoard(h).card('t')
+  assert.doesNotMatch(textOf(card()), /添加子任务|删除任务/)
+  buttonWithText(card(), '⋯').props.onClick()
+  buttonWithText(card(), '添加子任务').props.onClick()
+  assert.equal(buttonWithText(card(), '⋯').props['aria-expanded'], false)
+  const { main, tree } = h.renderView()
+  const form = collect(view === 'tasks' ? main : tree, n => n.type.name === 'RecordForm')[0]
+  assert.equal(form.props.defaultParentId, 't')
+  assert.equal(form.props.defaultProjectId, 'p')
+})
+
+test('the card status picker only offers valid moves from each lane', async () => {
+  const routes = { todo: ['doing', 'done'], doing: ['todo', 'review', 'done'], review: ['done'], done: ['todo'] }
+  const { h } = await orbitWorkbench(Object.keys(routes).map(status => ({ kind: 'task', title: status, status, id: status })))
+  h.props.api.setView({ name: 'tasks' }, null)
+  const board = taskBoard(h)
+  for (const [status, targets] of Object.entries(routes)) {
+    const picker = collect(board.card(status), n => n.type.name === 'StatusSelect')[0]
+    const select = picker.type(picker.props)
+    assert.equal(select.props.value, status)
+    assert.deepEqual(new Set(select.props.options.map(o => o.value)), new Set([status, ...targets]))
+  }
+})
+
 for (const view of ['tasks', 'space']) test(`${view} board: dropping into an empty lane persists one status change`, async t => {
   const { h, tools } = await openSharedStore(t)
   const api = h.props.api
