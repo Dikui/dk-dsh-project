@@ -22,7 +22,8 @@ function createReactShim() {
       return [hooks.state[i], (v) => { hooks.state[i] = typeof v === 'function' ? v(hooks.state[i]) : v }]
     },
     useEffect() {},
-    useRef(v) { return { current: v } },
+    // A drag can span several renders before the drop event.
+    useRef(v) { return React.useState(() => ({ current: v }))[0] },
     useCallback(fn) { return fn },
     useMemo(fn) { return fn() },
     useSyncExternalStore(_sub, get) { return get() },
@@ -1255,6 +1256,134 @@ test('trash explains which milestone must be restored before a linked task', asy
   assert.equal(restore('提纲').props.disabled, true)
   await restore('访谈').props.onClick()
   assert.equal(restore('提纲').props.disabled, false)
+})
+
+function taskBoard(h) {
+  const node = collect(h.renderView().tree, n => n.type.name === 'TaskBoard')[0]
+  const tree = node.type(node.props)
+  const lane = status => collect(tree, n => n.props.onDrop && n.props.key === status)[0]
+  const card = id => collect(tree, n => n.props.onDragStart && n.props.key === id)[0]
+  return { lane, card }
+}
+
+for (const view of ['tasks', 'space']) test(`${view} board: dropping into an empty lane persists one status change`, async t => {
+  const { h, tools } = await openSharedStore(t)
+  const api = h.props.api
+  const p = await api.create('project', { title: '项目甲' })
+  const task = await api.create('task', { title: '编写提纲', projectId: p.id })
+  api.setView({ name: view }, view === 'space' ? p.id : null)
+  if (view === 'space') buttonWithText(h.renderView().tree, h.dict['space.tasks']).props.onClick()
+  const board = () => taskBoard(h)
+  const card = board().card(task.id)
+  assert.equal(card.props.draggable, true)
+  const event = dragEvent()
+  card.props.onDragStart(event)
+  board().lane('doing').props.onDragOver(event)
+  assert.equal(event.prevented, true)
+  assert.equal(event.dataTransfer.dropEffect, 'move')
+  assert.match(textOf(board().lane('doing')), /松开移至「进行中」/)
+  const drop = board().lane('doing').props.onDrop
+  const pending = drop(dragEvent())
+  assert.equal(board().card(task.id).props.draggable, false)
+  drop(dragEvent())
+  await pending
+  assert.match(textOf(board().lane('doing')), /进行中1.*编写提纲/)
+  assert.doesNotMatch(textOf(board().lane('todo')), /编写提纲/)
+  const [saved] = (await tools.project_query({ id: task.id })).records
+  assert.equal(saved.status, 'doing')
+  assert.equal(saved.version, task.version + 1)
+})
+
+test('same-lane, invalid, cancelled and external drops do not submit a transition', async () => {
+  const backend = createProjectBackend({ records: [
+    { id: 't', kind: 'task', title: '任务', status: 'todo', version: 1 },
+    { id: 'p', kind: 'project', title: '归档', status: 'archived' },
+    { id: 'a', kind: 'task', title: '归档任务', projectId: 'p', status: 'doing', version: 2 },
+  ] })
+  const h = openWorkbench({ fetch: backend.fetch })
+  await h.props.api.refresh()
+  h.props.api.setView({ name: 'tasks' }, null)
+  const board = () => taskBoard(h)
+  assert.equal(board().card('a').props.draggable, false)
+  for (const status of ['todo', 'review']) {
+    board().card('t').props.onDragStart(dragEvent())
+    const over = dragEvent()
+    board().lane(status).props.onDragOver(over)
+    assert.equal(over.prevented, false)
+    await board().lane(status).props.onDrop(dragEvent())
+  }
+  board().card('t').props.onDragStart(dragEvent())
+  board().lane('doing').props.onDragOver(dragEvent())
+  board().card('t').props.onDragEnd()
+  assert.doesNotMatch(textOf(board().lane('doing')), /松开/)
+  const external = dragEvent()
+  external.dataTransfer.setData('text/plain', 't')
+  await board().lane('doing').props.onDrop(external)
+  assert.equal(external.prevented, false)
+  assert.deepEqual(backend.calls.map(c => c.input.op), ['snapshot'])
+})
+
+test('read-only cards explain why dragging and the status menu are unavailable', async () => {
+  const backend = createProjectBackend({ records: [
+    { id: 'p', kind: 'project', status: 'archived' },
+    { id: 'm', kind: 'matter', status: 'closed' },
+    { id: 'a', kind: 'task', status: 'todo', projectId: 'p' },
+    { id: 'b', kind: 'task', status: 'done', matterId: 'm' },
+    { id: 'c', kind: 'task', status: 'review' },
+    { id: 'd', kind: 'task', status: 'doing', parentId: 'c' },
+    { id: 'e', kind: 'task', status: 'done', parentId: 'b' },
+  ] })
+  const h = openWorkbench({ fetch: backend.fetch })
+  await h.props.api.refresh()
+  h.props.api.setView({ name: 'tasks' }, null)
+  const board = taskBoard(h)
+  for (const [id, reason] of [['a', /已归档/], ['b', /事项已关闭/], ['c', /子任务尚未全部完成/], ['e', /重新打开父任务/]]) {
+    const card = board.card(id)
+    assert.equal(card.props.draggable, false)
+    assert.equal(collect(card, n => n.type.name === 'StatusSelect')[0].props.disabled, true)
+    assert.match(textOf(card), reason)
+  }
+})
+
+test('a rejected acceptance leaves the task in review until its prerequisite is done', async t => {
+  const { h, tools } = await openSharedStore(t)
+  const api = h.props.api
+  const p = await api.create('project', { title: '调研' })
+  const dep = await api.create('task', { title: '访谈', projectId: p.id })
+  const task = await api.create('task', { title: '报告', projectId: p.id, dependsOn: [dep.id] })
+  await api.transition(await api.transition(task, 'doing'), 'review')
+  api.setView({ name: 'tasks' }, null)
+  async function accept() {
+    taskBoard(h).card(task.id).props.onDragStart(dragEvent())
+    await taskBoard(h).lane('done').props.onDrop(dragEvent())
+  }
+  assert.equal(taskBoard(h).card(task.id).props.draggable, false)
+  assert.match(textOf(taskBoard(h).card(task.id)), /等待前置/)
+  const done = await api.transition(dep, 'done')
+  // Another writer reopens the prerequisite before the board receives a new snapshot.
+  await tools.project_write({ op: 'transition', id: dep.id, version: done.version, status: 'todo' })
+  await accept()
+  assert.match(textOf(taskBoard(h).lane('review')), /报告/)
+  assert.equal(taskBoard(h).card(task.id).props.draggable, true)
+  await api.refresh()
+  assert.equal(taskBoard(h).card(task.id).props.draggable, false)
+  await api.transition(api.find(dep.id), 'done')
+  await accept()
+  assert.equal(api.find(task.id).status, 'done')
+})
+
+test('a concurrent edit during a drag cannot be overwritten by the drop', async t => {
+  const { h, tools } = await openSharedStore(t)
+  const api = h.props.api
+  const p = await api.create('project', { title: '调研' })
+  const task = await api.create('task', { title: '提纲', projectId: p.id })
+  api.setView({ name: 'tasks' }, null)
+  taskBoard(h).card(task.id).props.onDragStart(dragEvent())
+  await tools.project_write({ op: 'update', id: task.id, version: task.version, record: { title: '修订提纲' } })
+  await api.refresh()
+  await taskBoard(h).lane('doing').props.onDrop(dragEvent())
+  assert.match(textOf(taskBoard(h).lane('todo')), /修订提纲/)
+  assert.equal(api.find(task.id).version, task.version + 1)
 })
 
 test('project board confirms deletion, scopes trash to the project and restores the task', async t => {
